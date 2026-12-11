@@ -30,13 +30,8 @@
         </button>
 
         <div class="profile-menu-wrap" id="profile-corner">
-          <button
-            type="button"
-            id="profile-badge"
-            class="profile-trigger"
-            aria-expanded="false"
-            aria-controls="profile-dropdown"
-          >
+          <button type="button" id="profile-badge" class="profile-trigger" aria-expanded="false"
+            aria-controls="profile-dropdown">
             👤 Guest ▾
           </button>
           <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
@@ -65,27 +60,16 @@
     <!-- PRODUCT LANDING VIEW -->
     <section id="product-view" class="view" aria-labelledby="product-hero-title">
       <div class="product-hero">
-        <span class="product-pill">✨ Free &amp; Offline-Ready NCERT Practice Suite</span>
         <h1 id="product-hero-title">Master NCERT concepts in your browser or offline on desktop</h1>
-        <p class="subtitle product-subtitle">
-          Practice static &amp; dynamic MCQs with labeled diagrams, instant step-by-step explanations,
-          confidence analytics, and printable PDF/CSV worksheets.
-        </p>
-
         <div class="product-hero-ctas">
           <button type="button" id="enter-web-mode-btn" class="btn btn-primary btn-lg">
             🌐 Enter Web Mode →
           </button>
-          <a
-            id="recommended-download-btn"
-            href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg"
-            download
-            class="btn btn-secondary btn-lg"
-          >
+          <a id="recommended-download-btn" href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg" download
+            class="btn btn-secondary btn-lg">
             ⬇ Download for Desktop
           </a>
         </div>
-        <p id="product-stats-note" class="product-stats-note" aria-live="polite"></p>
       </div>
 
       <div class="mode-comparison-grid">
@@ -97,7 +81,8 @@
           <h2>Web Mode</h2>
           <div>
             <p class="product-card-desc">
-              Jump straight into chapter-wise quizzes in any modern browser. Ideal for quick revision on laptops, tablets, and phones.
+              Jump straight into chapter-wise quizzes in any modern browser. Ideal for quick revision on laptops,
+              tablets, and phones.
             </p>
             <ul class="product-feature-list" role="list">
               <li>Instant access — no installation required</li>
@@ -121,7 +106,8 @@
           <h2>Desktop App (v1.0.0)</h2>
           <div>
             <p class="product-card-desc">
-              Lightweight native desktop app for macOS, Windows, and Linux with automatic local saving and an expandable question bank.
+              Lightweight native desktop app for macOS, Windows, and Linux with automatic local saving and an expandable
+              question bank.
             </p>
             <ul class="product-feature-list" role="list">
               <li>Works completely offline — fast native startup (~6 MB)</li>
@@ -138,6 +124,16 @@
         </article>
       </div>
 
+      <section class="syllabus-section" aria-labelledby="syllabus-heading">
+        <div class="downloads-section-header">
+          <h2 id="syllabus-heading">Available Classes &amp; Subjects</h2>
+          <p id="syllabus-subtitle">Currently live NCERT classes and subjects, plus upcoming additions.</p>
+        </div>
+
+        <div id="product-class-status" class="class-status-strip" aria-label="Class availability"></div>
+        <div id="product-syllabus-grid" class="syllabus-grid" aria-live="polite"></div>
+      </section>
+
       <div class="downloads-section">
         <div class="downloads-section-header">
           <h2 id="desktop-downloads-heading">Download Desktop Versions</h2>
@@ -153,18 +149,12 @@
             <h3>macOS</h3>
             <p class="os-meta">Universal Binary (Apple Silicon M1–M4 &amp; Intel) • macOS 11+</p>
             <footer class="os-card-actions">
-              <a
-                href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg"
-                download="NCERT-Quiz-1.0.0-mac-universal.dmg"
-                class="btn btn-primary btn-sm btn-block"
-              >
+              <a href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg"
+                download="NCERT-Quiz-1.0.0-mac-universal.dmg" class="btn btn-primary btn-sm btn-block">
                 ⬇ Download macOS .dmg
               </a>
-              <a
-                href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.pkg"
-                download="NCERT-Quiz-1.0.0-mac-universal.pkg"
-                class="btn btn-ghost btn-sm btn-block"
-              >
+              <a href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.pkg"
+                download="NCERT-Quiz-1.0.0-mac-universal.pkg" class="btn btn-ghost btn-sm btn-block">
                 ⬇ macOS Installer (.pkg)
               </a>
             </footer>
@@ -178,18 +168,12 @@
             <h3>Windows</h3>
             <p class="os-meta">64-bit Setup Wizard (x64) • Windows 10 &amp; Windows 11</p>
             <footer class="os-card-actions">
-              <a
-                href="compiled%20app/windows/NCERT-Quiz-1.0.0-win-x64-Setup.exe"
-                download="NCERT-Quiz-1.0.0-win-x64-Setup.exe"
-                class="btn btn-primary btn-sm btn-block"
-              >
+              <a href="compiled%20app/windows/NCERT-Quiz-1.0.0-win-x64-Setup.exe"
+                download="NCERT-Quiz-1.0.0-win-x64-Setup.exe" class="btn btn-primary btn-sm btn-block">
                 ⬇ Download Windows Setup (.exe)
               </a>
-              <a
-                href="compiled%20app/windows/ncert-quiz-win_x64.exe"
-                download="ncert-quiz-win_x64.exe"
-                class="btn btn-ghost btn-sm btn-block"
-              >
+              <a href="compiled%20app/windows/ncert-quiz-win_x64.exe" download="ncert-quiz-win_x64.exe"
+                class="btn btn-ghost btn-sm btn-block">
                 ⬇ Portable Binary (.exe)
               </a>
             </footer>
@@ -203,18 +187,12 @@
             <h3>Linux</h3>
             <p class="os-meta">Ubuntu / Debian (.deb amd64) &amp; Universal Installer (x64 / ARM64)</p>
             <footer class="os-card-actions">
-              <a
-                href="compiled%20app/linux/ncert-quiz_1.0.0_amd64.deb"
-                download="ncert-quiz_1.0.0_amd64.deb"
-                class="btn btn-primary btn-sm btn-block"
-              >
+              <a href="compiled%20app/linux/ncert-quiz_1.0.0_amd64.deb" download="ncert-quiz_1.0.0_amd64.deb"
+                class="btn btn-primary btn-sm btn-block">
                 ⬇ Download Debian/Ubuntu (.deb)
               </a>
-              <a
-                href="compiled%20app/linux/NCERT-Quiz-1.0.0-linux-installer.sh"
-                download="NCERT-Quiz-1.0.0-linux-installer.sh"
-                class="btn btn-ghost btn-sm btn-block"
-              >
+              <a href="compiled%20app/linux/NCERT-Quiz-1.0.0-linux-installer.sh"
+                download="NCERT-Quiz-1.0.0-linux-installer.sh" class="btn btn-ghost btn-sm btn-block">
                 ⬇ Universal Linux Script (.sh)
               </a>
             </footer>
@@ -291,15 +269,8 @@
             <div class="count-input-group">
               <label for="question-count-input" class="setup-label">Number of questions</label>
               <div class="count-controls">
-                <input
-                  type="number"
-                  id="question-count-input"
-                  class="count-input"
-                  min="1"
-                  max="50"
-                  value="10"
-                  required
-                />
+                <input type="number" id="question-count-input" class="count-input" min="1" max="50" value="10"
+                  required />
                 <div class="preset-group" role="group" aria-label="Quick question count presets">
                   <button type="button" class="preset-btn" data-count="5">5</button>
                   <button type="button" class="preset-btn active" data-count="10">10</button>
@@ -426,13 +397,8 @@
     </section>
   </main>
 
-  <div
-    id="profile-modal"
-    class="modal-backdrop hidden"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="profile-modal-title"
-  >
+  <div id="profile-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true"
+    aria-labelledby="profile-modal-title">
     <div class="card modal-card">
       <h2 id="profile-modal-title" class="modal-title">Welcome to NCERT Quiz</h2>
       <p id="profile-modal-subtitle" class="modal-subtitle">
@@ -440,15 +406,8 @@
       </p>
       <form id="profile-modal-form" class="modal-form">
         <label for="profile-name-input" class="setup-label">Your Name</label>
-        <input
-          type="text"
-          id="profile-name-input"
-          class="modal-input"
-          placeholder="Enter your name"
-          maxlength="40"
-          autocomplete="off"
-          required
-        />
+        <input type="text" id="profile-name-input" class="modal-input" placeholder="Enter your name" maxlength="40"
+          autocomplete="off" required />
         <p id="profile-modal-error" class="modal-error hidden" aria-live="polite"></p>
         <div class="modal-actions">
           <button type="button" id="profile-modal-cancel-btn" class="btn btn-ghost hidden">

@@ -51,6 +51,9 @@
   const cardEnterWebBtn = document.getElementById("card-enter-web-btn");
   const recommendedDownloadBtn = document.getElementById("recommended-download-btn");
   const productStatsNote = document.getElementById("product-stats-note");
+  const productClassStatus = document.getElementById("product-class-status");
+  const productSyllabusGrid = document.getElementById("product-syllabus-grid");
+  const syllabusSubtitle = document.getElementById("syllabus-subtitle");
   const webModeTopbar = document.getElementById("web-mode-topbar");
   const backToProductBtn = document.getElementById("back-to-product-btn");
   const themeToggleBtn = document.getElementById("theme-toggle");
@@ -484,6 +487,7 @@
     });
 
     if (productStatsNote) {
+      const enabledClasses = getEnabledClasses();
       const enabledSubjects = (window.NCERT_SUBJECTS || []).filter((s) => s.enabled !== false);
       const staticTotal = enabledSubjects.reduce(
         (sum, s) => sum + filterQuestions(s.questions).length,
@@ -497,8 +501,160 @@
         (sum, s) => sum + getChaptersForSubject(s.id).length,
         0
       );
+      const classLabel = enabledClasses.length > 0 ? `${enabledClasses.join(", ")} • ` : "";
       productStatsNote.textContent =
-        `Includes ${chapterTotal} active NCERT chapters • ${staticTotal} static MCQs + ${dynamicTotal} dynamic generators across ${enabledSubjects.map((s) => s.name).join(" & ")}.`;
+        `${classLabel}${chapterTotal} active NCERT chapters • ${staticTotal} static MCQs + ${dynamicTotal} dynamic generators across ${enabledSubjects.map((s) => s.name).join(" & ")}.`;
+    }
+
+    renderProductSyllabus();
+  }
+
+  function getChaptersForSubjectAndClasses(subjectId, classList) {
+    const subject = (window.NCERT_SUBJECTS || []).find((s) => s.id === subjectId);
+    if (!subject) return [];
+
+    const classSet = new Set(classList);
+    const chapterMap = new Map();
+    const ensure = (name, classLevel) => {
+      const key = `${classLevel}::${name}`;
+      if (!chapterMap.has(key)) {
+        chapterMap.set(key, { name, classLevel, staticCount: 0, dynamicCount: 0 });
+      }
+      return chapterMap.get(key);
+    };
+
+    subject.questions
+      .filter((q) => classSet.has(q.classLevel))
+      .forEach((q) => {
+        ensure(q.chapter, q.classLevel).staticCount += 1;
+      });
+    (window.NCERT_QUESTION_TEMPLATES || [])
+      .filter((tpl) => tpl.subjectId === subjectId && classSet.has(tpl.classLevel))
+      .forEach((tpl) => {
+        ensure(tpl.chapter, tpl.classLevel).dynamicCount += 1;
+      });
+
+    return [...chapterMap.values()];
+  }
+
+  function renderProductSyllabus() {
+    const classMap = window.NCERT_ENABLED_CLASSES || {};
+    const allClasses = Object.keys(classMap);
+    const enabledClasses = allClasses.filter((cls) => Boolean(classMap[cls]));
+    const comingSoonClasses = allClasses.filter((cls) => !classMap[cls]);
+    const subjects = window.NCERT_SUBJECTS || [];
+
+    if (syllabusSubtitle) {
+      if (enabledClasses.length > 0 && comingSoonClasses.length > 0) {
+        syllabusSubtitle.textContent =
+          `${enabledClasses.join(", ")} is available now. ${comingSoonClasses.join(", ")} and additional subjects are coming soon.`;
+      } else if (enabledClasses.length > 0) {
+        syllabusSubtitle.textContent =
+          `Explore all available subjects across ${enabledClasses.join(", ")}.`;
+      }
+    }
+
+    if (productClassStatus) {
+      productClassStatus.textContent = "";
+      allClasses.forEach((cls) => {
+        const isAvailable = Boolean(classMap[cls]);
+        const pill = document.createElement("div");
+        pill.className = `class-status-pill ${isAvailable ? "is-available" : "is-soon"}`;
+
+        const nameSpan = document.createElement("span");
+        nameSpan.className = "class-status-name";
+        nameSpan.textContent = cls;
+
+        const tagSpan = document.createElement("span");
+        tagSpan.className = "class-status-tag";
+        tagSpan.textContent = isAvailable ? "Available Now" : "Coming Soon";
+
+        pill.append(nameSpan, tagSpan);
+        productClassStatus.appendChild(pill);
+      });
+    }
+
+    if (productSyllabusGrid) {
+      productSyllabusGrid.textContent = "";
+
+      subjects.forEach((subject) => {
+        const chapters =
+          subject.enabled !== false
+            ? getChaptersForSubjectAndClasses(subject.id, enabledClasses)
+            : [];
+        const isAvailable = subject.enabled !== false && chapters.length > 0;
+        const totalQuestions = chapters.reduce(
+          (sum, ch) => sum + ch.staticCount + ch.dynamicCount,
+          0
+        );
+
+        const card = document.createElement("article");
+        card.className = `card syllabus-card ${isAvailable ? "is-available" : "is-soon"}`;
+
+        const header = document.createElement("header");
+        header.className = "syllabus-card-header";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "syllabus-card-title-wrap";
+
+        const icon = document.createElement("span");
+        icon.className = "subject-icon";
+        icon.setAttribute("aria-hidden", "true");
+        icon.textContent = subject.icon;
+
+        const titleBlock = document.createElement("div");
+        const h3 = document.createElement("h3");
+        h3.textContent = subject.name;
+
+        const meta = document.createElement("p");
+        meta.className = "syllabus-card-meta";
+        meta.textContent = subject.description;
+
+        titleBlock.append(h3, meta);
+        titleWrap.append(icon, titleBlock);
+
+        const statusBadge = document.createElement("span");
+        statusBadge.className = isAvailable ? "status-pill-live" : "status-pill-soon";
+        statusBadge.textContent = isAvailable ? "Available" : "Coming Soon";
+
+        header.append(titleWrap, statusBadge);
+        card.appendChild(header);
+
+        if (isAvailable) {
+          const footer = document.createElement("footer");
+          footer.className = "syllabus-card-footer";
+
+          const tagsWrap = document.createElement("div");
+          tagsWrap.className = "subject-meta-tags";
+
+          const chapterTagEl = document.createElement("span");
+          chapterTagEl.className = "subject-meta-tag";
+          chapterTagEl.textContent = `${chapters.length} chapter${chapters.length === 1 ? "" : "s"}`;
+
+          const questionTagEl = document.createElement("span");
+          questionTagEl.className = "subject-meta-tag";
+          questionTagEl.textContent = `${totalQuestions} question${totalQuestions === 1 ? "" : "s"}`;
+
+          tagsWrap.append(chapterTagEl, questionTagEl);
+
+          const practiceBtn = document.createElement("button");
+          practiceBtn.type = "button";
+          practiceBtn.className = "btn btn-secondary btn-sm";
+          practiceBtn.textContent = `Practice ${subject.name} →`;
+          practiceBtn.addEventListener("click", () => {
+            if (enabledClasses.length === 1) {
+              state.selectedClass = enabledClasses[0];
+            }
+            renderSubjects();
+            openSubjectChapters(subject.id);
+          });
+          footer.append(tagsWrap, practiceBtn);
+
+          card.appendChild(footer);
+        }
+
+        productSyllabusGrid.appendChild(card);
+      });
     }
   }
 
@@ -749,10 +905,20 @@
 
     filterButtons.forEach((btn) => {
       const cls = btn.dataset.class;
+      const baseLabel = btn.dataset.baseLabel || btn.textContent.trim();
+      btn.dataset.baseLabel = baseLabel;
       const enabled = isClassEnabled(cls);
       btn.disabled = !enabled;
       btn.classList.toggle("active", cls === state.selectedClass);
       btn.title = enabled ? "" : "Coming soon";
+      btn.textContent = "";
+      btn.append(document.createTextNode(baseLabel));
+      if (!enabled && cls !== "all") {
+        const soonTag = document.createElement("span");
+        soonTag.className = "pill-soon-tag";
+        soonTag.textContent = "Coming soon";
+        btn.appendChild(soonTag);
+      }
     });
   }
 
@@ -898,21 +1064,33 @@
       const desc = document.createElement("p");
       desc.textContent = subject.description;
 
+      const subjectChapters = isEnabled ? getChaptersForSubject(subject.id) : [];
+
       const footer = document.createElement("div");
       footer.className = "subject-card-footer";
 
-      const count = document.createElement("span");
-      const startLabel = document.createElement("span");
       if (!isEnabled) {
+        const count = document.createElement("span");
         count.textContent = "Locked";
+        const startLabel = document.createElement("span");
         startLabel.textContent = "Coming soon";
+        footer.append(count, startLabel);
       } else {
-        const chapterCount = getChaptersForSubject(subject.id).length;
-        count.textContent = `${chapterCount} chapter${chapterCount === 1 ? "" : "s"} • ${totalCount} Qs`;
-        startLabel.textContent = "Choose Chapter →";
-      }
+        const chapterCount = subjectChapters.length;
+        const tagsWrap = document.createElement("div");
+        tagsWrap.className = "subject-meta-tags";
 
-      footer.append(count, startLabel);
+        const chapterTagEl = document.createElement("span");
+        chapterTagEl.className = "subject-meta-tag";
+        chapterTagEl.textContent = `${chapterCount} chapter${chapterCount === 1 ? "" : "s"}`;
+
+        const questionTagEl = document.createElement("span");
+        questionTagEl.className = "subject-meta-tag";
+        questionTagEl.textContent = `${totalCount} question${totalCount === 1 ? "" : "s"}`;
+
+        tagsWrap.append(chapterTagEl, questionTagEl);
+        footer.appendChild(tagsWrap);
+      }
       card.append(top, title, desc, footer);
       subjectGrid.appendChild(card);
     });
