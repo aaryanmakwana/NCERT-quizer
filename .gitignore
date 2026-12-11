@@ -1,0 +1,14 @@
+# OS junk
+.DS_Store
+Thumbs.db
+
+# Node dependencies & build staging
+node_modules/
+desktop/node_modules/
+desktop/dist/
+desktop/installer-stage/
+desktop/resources/*
+!desktop/resources/neutralino.js
+
+# Local desktop user profiles
+compiled app/*/userdata/*

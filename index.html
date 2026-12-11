@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>NCERT Quiz — Practice by Subject</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <header class="site-header" id="site-header">
+    <div class="container header-inner">
+      <button type="button" id="brand-btn" class="brand" aria-label="NCERT Quiz Product Home">
+        <span class="brand-mark" aria-hidden="true">📘</span>
+        <span class="brand-text">
+          <strong>NCERT Quiz</strong>
+          <small>Interactive Concept Practice</small>
+        </span>
+      </button>
+
+      <div class="header-actions">
+        <nav aria-label="Primary" id="header-mode-nav" class="header-mode-nav">
+          <button type="button" id="nav-product-btn" class="btn btn-ghost btn-sm">Product &amp; Downloads</button>
+          <button type="button" id="nav-webmode-btn" class="btn btn-primary btn-sm">Launch Web Mode →</button>
+        </nav>
+
+        <button type="button" id="theme-toggle" class="icon-btn" aria-label="Switch to dark mode">
+          <span id="theme-icon" aria-hidden="true">🌙</span>
+        </button>
+
+        <div class="profile-menu-wrap" id="profile-corner">
+          <button
+            type="button"
+            id="profile-badge"
+            class="profile-trigger"
+            aria-expanded="false"
+            aria-controls="profile-dropdown"
+          >
+            👤 Guest ▾
+          </button>
+          <div id="profile-dropdown" class="profile-dropdown hidden" role="menu">
+            <p id="profile-message" class="profile-message" aria-live="polite"></p>
+            <div id="desktop-profiles-section" class="desktop-profiles-section hidden">
+              <p class="profile-section-label">User Profiles</p>
+              <div id="profile-list" class="profile-list" role="group" aria-label="Switch user profile"></div>
+              <button type="button" id="add-profile-btn" class="btn btn-secondary btn-sm profile-menu-item">
+                + Add User Profile
+              </button>
+            </div>
+            <input type="file" id="profile-upload-input" accept=".json,application/json" class="hidden" />
+            <button type="button" id="login-upload-btn" class="btn btn-secondary btn-sm profile-menu-item">
+              ⬆ Login (Upload Data)
+            </button>
+            <button type="button" id="save-data-btn" class="btn btn-ghost btn-sm profile-menu-item">
+              ⬇ Save Data
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <!-- PRODUCT LANDING VIEW -->
+    <section id="product-view" class="view" aria-labelledby="product-hero-title">
+      <div class="product-hero">
+        <span class="product-pill">✨ Free &amp; Offline-Ready NCERT Practice Suite</span>
+        <h1 id="product-hero-title">Master NCERT concepts in your browser or offline on desktop</h1>
+        <p class="subtitle product-subtitle">
+          Practice static &amp; dynamic MCQs with labeled diagrams, instant step-by-step explanations,
+          confidence analytics, and printable PDF/CSV worksheets.
+        </p>
+
+        <div class="product-hero-ctas">
+          <button type="button" id="enter-web-mode-btn" class="btn btn-primary btn-lg">
+            🌐 Enter Web Mode →
+          </button>
+          <a
+            id="recommended-download-btn"
+            href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg"
+            download
+            class="btn btn-secondary btn-lg"
+          >
+            ⬇ Download for Desktop
+          </a>
+        </div>
+        <p id="product-stats-note" class="product-stats-note" aria-live="polite"></p>
+      </div>
+
+      <div class="mode-comparison-grid">
+        <article class="card product-mode-card">
+          <header class="product-card-header">
+            <span class="subject-icon" aria-hidden="true">🌐</span>
+            <span class="badge">Zero Install</span>
+          </header>
+          <h2>Web Mode</h2>
+          <div>
+            <p class="product-card-desc">
+              Jump straight into chapter-wise quizzes in any modern browser. Ideal for quick revision on laptops, tablets, and phones.
+            </p>
+            <ul class="product-feature-list" role="list">
+              <li>Instant access — no installation required</li>
+              <li>Dynamic randomized numerical &amp; diagram questions</li>
+              <li>Export printable PDF worksheets, test analysis &amp; CSVs</li>
+              <li>Portable JSON progress backup &amp; restore</li>
+            </ul>
+          </div>
+          <footer class="product-card-footer">
+            <button type="button" id="card-enter-web-btn" class="btn btn-primary btn-block">
+              Start Practicing in Browser →
+            </button>
+          </footer>
+        </article>
+
+        <article class="card product-mode-card featured-desktop-card">
+          <header class="product-card-header">
+            <span class="subject-icon" aria-hidden="true">💻</span>
+            <span class="badge">100% Offline</span>
+          </header>
+          <h2>Desktop App (v1.0.0)</h2>
+          <div>
+            <p class="product-card-desc">
+              Lightweight native desktop app for macOS, Windows, and Linux with automatic local saving and an expandable question bank.
+            </p>
+            <ul class="product-feature-list" role="list">
+              <li>Works completely offline — fast native startup (~6 MB)</li>
+              <li>Multi-user local profiles with automatic progress saving</li>
+              <li>Drop new chapter <code>.js</code> files into <code>questionbank/</code> anytime</li>
+              <li>Includes every Web Mode feature, timer &amp; PDF report</li>
+            </ul>
+          </div>
+          <footer class="product-card-footer">
+            <a href="#desktop-downloads-heading" id="scroll-downloads-link" class="btn btn-secondary btn-block">
+              Choose Your OS Installer ↓
+            </a>
+          </footer>
+        </article>
+      </div>
+
+      <div class="downloads-section">
+        <div class="downloads-section-header">
+          <h2 id="desktop-downloads-heading">Download Desktop Versions</h2>
+          <p>Select the installer package matching your operating system (v1.0.0).</p>
+        </div>
+
+        <div class="os-download-grid">
+          <article class="card os-card" data-os="mac">
+            <header class="os-card-header">
+              <span class="os-icon" aria-hidden="true">🍎</span>
+              <span class="os-detected-pill hidden" data-detected-badge="mac">Recommended for your Mac</span>
+            </header>
+            <h3>macOS</h3>
+            <p class="os-meta">Universal Binary (Apple Silicon M1–M4 &amp; Intel) • macOS 11+</p>
+            <footer class="os-card-actions">
+              <a
+                href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg"
+                download="NCERT-Quiz-1.0.0-mac-universal.dmg"
+                class="btn btn-primary btn-sm btn-block"
+              >
+                ⬇ Download macOS .dmg
+              </a>
+              <a
+                href="compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.pkg"
+                download="NCERT-Quiz-1.0.0-mac-universal.pkg"
+                class="btn btn-ghost btn-sm btn-block"
+              >
+                ⬇ macOS Installer (.pkg)
+              </a>
+            </footer>
+          </article>
+
+          <article class="card os-card" data-os="windows">
+            <header class="os-card-header">
+              <span class="os-icon" aria-hidden="true">🪟</span>
+              <span class="os-detected-pill hidden" data-detected-badge="windows">Recommended for your PC</span>
+            </header>
+            <h3>Windows</h3>
+            <p class="os-meta">64-bit Setup Wizard (x64) • Windows 10 &amp; Windows 11</p>
+            <footer class="os-card-actions">
+              <a
+                href="compiled%20app/windows/NCERT-Quiz-1.0.0-win-x64-Setup.exe"
+                download="NCERT-Quiz-1.0.0-win-x64-Setup.exe"
+                class="btn btn-primary btn-sm btn-block"
+              >
+                ⬇ Download Windows Setup (.exe)
+              </a>
+              <a
+                href="compiled%20app/windows/ncert-quiz-win_x64.exe"
+                download="ncert-quiz-win_x64.exe"
+                class="btn btn-ghost btn-sm btn-block"
+              >
+                ⬇ Portable Binary (.exe)
+              </a>
+            </footer>
+          </article>
+
+          <article class="card os-card" data-os="linux">
+            <header class="os-card-header">
+              <span class="os-icon" aria-hidden="true">🐧</span>
+              <span class="os-detected-pill hidden" data-detected-badge="linux">Recommended for Linux</span>
+            </header>
+            <h3>Linux</h3>
+            <p class="os-meta">Ubuntu / Debian (.deb amd64) &amp; Universal Installer (x64 / ARM64)</p>
+            <footer class="os-card-actions">
+              <a
+                href="compiled%20app/linux/ncert-quiz_1.0.0_amd64.deb"
+                download="ncert-quiz_1.0.0_amd64.deb"
+                class="btn btn-primary btn-sm btn-block"
+              >
+                ⬇ Download Debian/Ubuntu (.deb)
+              </a>
+              <a
+                href="compiled%20app/linux/NCERT-Quiz-1.0.0-linux-installer.sh"
+                download="NCERT-Quiz-1.0.0-linux-installer.sh"
+                class="btn btn-ghost btn-sm btn-block"
+              >
+                ⬇ Universal Linux Script (.sh)
+              </a>
+            </footer>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- HOME VIEW (WEB QUIZ DASHBOARD) -->
+    <section id="home-view" class="view hidden" aria-labelledby="home-title">
+      <div class="quiz-topbar web-mode-topbar" id="web-mode-topbar">
+        <button type="button" id="back-to-product-btn" class="btn btn-ghost btn-sm">
+          ← Product &amp; Desktop Downloads
+        </button>
+        <span class="badge">🌐 Web Mode</span>
+      </div>
+
+      <div class="hero">
+        <h1 id="home-title">Test your NCERT concepts</h1>
+
+        <div class="filter-bar" role="group" aria-label="Choose class">
+          <button type="button" class="filter-pill active" data-class="all">All Classes</button>
+          <button type="button" class="filter-pill" data-class="Class 6">Class 6</button>
+          <button type="button" class="filter-pill" data-class="Class 7">Class 7</button>
+          <button type="button" class="filter-pill" data-class="Class 8">Class 8</button>
+          <button type="button" class="filter-pill" data-class="Class 9">Class 9</button>
+          <button type="button" class="filter-pill" data-class="Class 10">Class 10</button>
+        </div>
+      </div>
+
+      <div id="subject-grid" class="subject-grid" aria-live="polite"></div>
+
+      <div class="mixed-banner">
+        <div>
+          <h2>Mixed Subject Challenge</h2>
+          <p id="mixed-description">10 random questions drawn from all NCERT subjects across Classes 6–10.</p>
+        </div>
+        <button type="button" id="start-mixed-btn" class="btn btn-primary">Start Mixed Quiz</button>
+      </div>
+    </section>
+
+    <!-- CHAPTERS VIEW -->
+    <section id="chapters-view" class="view hidden" aria-labelledby="chapters-title">
+      <div class="quiz-topbar">
+        <div class="nav-btn-group">
+          <button type="button" id="chapters-back-btn" class="btn btn-ghost btn-sm">← Back</button>
+          <button type="button" id="chapters-home-btn" class="btn btn-ghost btn-sm">Home</button>
+        </div>
+        <span id="chapters-subject-badge" class="badge"></span>
+      </div>
+
+      <article class="card setup-card">
+        <div class="setup-header">
+          <h1 id="chapters-title">Configure your quiz</h1>
+          <p id="chapters-subtitle" class="subtitle setup-subtitle">
+            Choose the chapters to include and how many questions you want to practice.
+          </p>
+        </div>
+
+        <form id="quiz-setup-form" class="setup-form">
+          <fieldset class="setup-fieldset">
+            <div class="fieldset-topbar">
+              <legend>Chapters to include <span id="selected-chapters-count" class="muted-count"></span></legend>
+              <div class="fieldset-actions">
+                <button type="button" id="select-all-chapters-btn" class="btn btn-ghost btn-sm">Select All</button>
+                <button type="button" id="clear-all-chapters-btn" class="btn btn-ghost btn-sm">Clear</button>
+              </div>
+            </div>
+
+            <div id="chapter-checklist" class="chapter-checklist" aria-live="polite"></div>
+          </fieldset>
+
+          <div class="setup-count-row">
+            <div class="count-input-group">
+              <label for="question-count-input" class="setup-label">Number of questions</label>
+              <div class="count-controls">
+                <input
+                  type="number"
+                  id="question-count-input"
+                  class="count-input"
+                  min="1"
+                  max="50"
+                  value="10"
+                  required
+                />
+                <div class="preset-group" role="group" aria-label="Quick question count presets">
+                  <button type="button" class="preset-btn" data-count="5">5</button>
+                  <button type="button" class="preset-btn active" data-count="10">10</button>
+                  <button type="button" class="preset-btn" data-count="15">15</button>
+                  <button type="button" class="preset-btn" data-count="20">20</button>
+                </div>
+              </div>
+              <p id="count-helper-text" class="helper-text"></p>
+            </div>
+
+            <div class="setup-submit-group">
+              <button type="button" id="download-setup-pdf-btn" class="btn btn-secondary">
+                ⬇ PDF
+              </button>
+              <button type="button" id="download-setup-csv-btn" class="btn btn-secondary">
+                ⬇ CSV
+              </button>
+              <button type="submit" id="start-custom-quiz-btn" class="btn btn-primary setup-submit">
+                Start Quiz →
+              </button>
+            </div>
+          </div>
+        </form>
+      </article>
+    </section>
+
+    <!-- QUIZ VIEW -->
+    <section id="quiz-view" class="view hidden" aria-labelledby="question-text">
+      <div class="quiz-topbar">
+        <div class="nav-btn-group">
+          <button type="button" id="quit-btn" class="btn btn-ghost btn-sm">← Back</button>
+          <button type="button" id="quiz-home-btn" class="btn btn-ghost btn-sm">Home</button>
+        </div>
+        <div class="quiz-meta">
+          <span id="quiz-subject-badge" class="badge"></span>
+          <span id="quiz-timer-live" class="score-pill">⏱ 0:00</span>
+          <span id="quiz-score-live" class="score-pill">Answered: 0 / 0</span>
+          <button type="button" id="download-quiz-pdf-btn" class="btn btn-ghost btn-sm">⬇ PDF</button>
+          <button type="button" id="download-quiz-csv-btn" class="btn btn-ghost btn-sm">⬇ CSV</button>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-info">
+          <span id="question-counter">Question 1 of 10</span>
+          <span id="chapter-tag" class="chapter-tag"></span>
+        </div>
+        <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"
+          id="progress-bar">
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+      </div>
+
+      <article class="card quiz-card">
+        <h2 id="question-text" class="question-text"></h2>
+        <div id="question-figure" class="question-figure hidden"></div>
+
+        <div id="options-list" class="options-list" role="group" aria-label="Answer choices"></div>
+
+        <div id="feedback-box" class="feedback-box hidden" aria-live="polite">
+          <p id="feedback-status" class="feedback-status"></p>
+          <p id="feedback-explanation" class="feedback-explanation"></p>
+        </div>
+
+        <div class="quiz-actions">
+          <span class="keyboard-hint">Tip: Press 1–4 to choose, Enter for next</span>
+          <div class="quiz-nav-group">
+            <button type="button" id="prev-btn" class="btn btn-secondary" disabled>← Previous</button>
+            <button type="button" id="next-btn" class="btn btn-primary" disabled>Next Question →</button>
+          </div>
+        </div>
+      </article>
+    </section>
+
+    <!-- RESULTS VIEW -->
+    <section id="results-view" class="view hidden" aria-labelledby="results-title">
+      <div class="quiz-topbar">
+        <div class="nav-btn-group">
+          <button type="button" id="results-back-btn" class="btn btn-ghost btn-sm">← Back</button>
+          <button type="button" id="results-home-top-btn" class="btn btn-ghost btn-sm">Home</button>
+        </div>
+      </div>
+
+      <article class="card results-card">
+        <p id="results-subject" class="badge"></p>
+        <h1 id="results-title" class="results-title">Quiz Complete!</h1>
+
+        <div class="score-summary">
+          <div class="score-circle" id="score-circle">
+            <span id="final-percent" class="score-percent">0%</span>
+            <span id="final-fraction" class="score-fraction">0 / 10</span>
+          </div>
+          <div class="score-message-wrap">
+            <p id="results-message" class="results-message"></p>
+            <p id="best-score-note" class="best-score-note"></p>
+          </div>
+        </div>
+
+        <div class="results-actions">
+          <button type="button" id="retry-btn" class="btn btn-primary">Retry Quiz</button>
+          <button type="button" id="download-analysis-pdf-btn" class="btn btn-secondary">⬇ Analysis PDF</button>
+          <button type="button" id="download-results-pdf-btn" class="btn btn-secondary">⬇ Quiz PDF</button>
+          <button type="button" id="download-results-csv-btn" class="btn btn-secondary">⬇ CSV</button>
+          <button type="button" id="results-save-data-btn" class="btn btn-secondary">⬇ Save Data</button>
+          <button type="button" id="results-chapters-btn" class="btn btn-secondary">Change Chapters</button>
+          <button type="button" id="home-btn" class="btn btn-ghost">All Subjects</button>
+        </div>
+      </article>
+
+      <section id="analysis-panel" class="card analysis-panel" aria-labelledby="analysis-heading">
+        <h2 id="analysis-heading">Performance Analysis</h2>
+        <div id="analysis-stats" class="analysis-stats-grid"></div>
+        <div id="analysis-chapters" class="analysis-chapters"></div>
+        <div id="analysis-insights" class="analysis-insights"></div>
+      </section>
+
+      <section class="review-section" aria-labelledby="review-heading">
+        <div class="review-header">
+          <h2 id="review-heading">Answer Review</h2>
+          <button type="button" id="toggle-wrong-btn" class="btn btn-ghost btn-sm">Show Incorrect Only</button>
+        </div>
+        <div id="review-list" class="review-list"></div>
+      </section>
+    </section>
+  </main>
+
+  <div
+    id="profile-modal"
+    class="modal-backdrop hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="profile-modal-title"
+  >
+    <div class="card modal-card">
+      <h2 id="profile-modal-title" class="modal-title">Welcome to NCERT Quiz</h2>
+      <p id="profile-modal-subtitle" class="modal-subtitle">
+        Enter your name to get started. Your progress will be saved automatically on this device.
+      </p>
+      <form id="profile-modal-form" class="modal-form">
+        <label for="profile-name-input" class="setup-label">Your Name</label>
+        <input
+          type="text"
+          id="profile-name-input"
+          class="modal-input"
+          placeholder="Enter your name"
+          maxlength="40"
+          autocomplete="off"
+          required
+        />
+        <p id="profile-modal-error" class="modal-error hidden" aria-live="polite"></p>
+        <div class="modal-actions">
+          <button type="button" id="profile-modal-cancel-btn" class="btn btn-ghost hidden">
+            Cancel
+          </button>
+          <button type="submit" id="profile-modal-submit-btn" class="btn btn-primary">
+            Get Started →
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <section id="print-sheet" class="print-sheet" aria-hidden="true"></section>
+
+  <script src="data/registry.js"></script>
+  <script src="data/manifest.js"></script>
+  <script src="desktop-bridge.js"></script>
+  <script src="app.js"></script>
+</body>
+
+</html>
