@@ -12,3 +12,7 @@ desktop/resources/*
 
 # Local desktop user profiles
 compiled app/*/userdata/*
+
+# Local git/release helper scripts
+gitpush.sh
+gitAPIupdate.sh

@@ -8,10 +8,13 @@ const COMPILED_DIR = path.join(ROOT_DIR, "compiled app");
 const STAGE_DIR = path.join(DESKTOP_DIR, "installer-stage");
 const NSIS_BIN = path.join(DESKTOP_DIR, "tools", "nsis", "nsis-bundle", "makensis");
 
+const neuConfig = JSON.parse(
+  fs.readFileSync(path.join(DESKTOP_DIR, "neutralino.config.json"), "utf8")
+);
 const APP_NAME = "NCERT Quiz";
 const APP_SLUG = "ncert-quiz";
-const APP_ID = "com.ncertquiz.desktop";
-const APP_VERSION = "1.0.0";
+const APP_ID = neuConfig.applicationId || "com.ncertquiz.desktop";
+const APP_VERSION = String(neuConfig.version || "1.0.0").replace(/^v/i, "").trim();
 
 function copyRecursive(src, dest) {
   const stat = fs.statSync(src);
