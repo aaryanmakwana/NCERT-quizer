@@ -851,8 +851,9 @@
 
     if (syllabusSubtitle) {
       if (enabledClasses.length > 0 && comingSoonClasses.length > 0) {
+        const liveVerb = enabledClasses.length === 1 ? "is" : "are";
         syllabusSubtitle.textContent =
-          `${enabledClasses.join(", ")} is available now. ${comingSoonClasses.join(", ")} and additional subjects are coming soon.`;
+          `${enabledClasses.join(", ")} ${liveVerb} available now. Remaining classes across Classes 1–12 and additional subjects are coming soon.`;
       } else if (enabledClasses.length > 0) {
         syllabusSubtitle.textContent =
           `Explore all available subjects across ${enabledClasses.join(", ")}.`;

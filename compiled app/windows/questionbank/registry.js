@@ -1,11 +1,18 @@
 (() => {
   // Toggle classes and subjects below to enable/disable them in the UI.
   const ENABLED_CLASSES = {
+    "Class 1": false,
+    "Class 2": false,
+    "Class 3": false,
+    "Class 4": false,
+    "Class 5": false,
     "Class 6": false,
     "Class 7": false,
     "Class 8": false,
     "Class 9": true,
-    "Class 10": false
+    "Class 10": false,
+    "Class 11": false,
+    "Class 12": false
   };
 
   const SUBJECTS = [

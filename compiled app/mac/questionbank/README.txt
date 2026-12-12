@@ -6,7 +6,7 @@ NCERT Quiz - External Question Bank & User Data
      questionbank/class-9/mathematics/my-new-chapter.js).
    - New .js files are automatically discovered and loaded when the app starts.
    - You can also edit questionbank/registry.js to enable or disable classes
-     (Class 6 through Class 10) or subjects, or add new subjects.
+     (Class 1 through Class 12) or subjects, or add new subjects.
    - Chapter files call window.NCERTQuiz.registerChapter({ classLevel, subjectId, chapter, questions, templates }).
 
 2. User Data (userdata/)
