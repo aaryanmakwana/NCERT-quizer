@@ -53,6 +53,7 @@
     results: document.getElementById("results-view")
   };
 
+  const siteHeader = document.getElementById("site-header");
   const brandBtn = document.getElementById("brand-btn");
   const headerModeNav = document.getElementById("header-mode-nav");
   const navProductBtn = document.getElementById("nav-product-btn");
@@ -483,6 +484,7 @@
     if (desktopProfilesSection) desktopProfilesSection.classList.remove("hidden");
     if (headerModeNav) headerModeNav.classList.add("hidden");
     if (webModeTopbar) webModeTopbar.classList.add("hidden");
+    if (siteHeader) siteHeader.classList.add("hidden");
   }
 
   function renderDesktopProfiles() {
@@ -707,8 +709,14 @@
   }
 
   function syncHeaderNavState(activeView) {
+    const onProduct = !isDesktopApp && activeView === "product";
+    if (siteHeader) {
+      siteHeader.classList.toggle("hidden", !onProduct);
+    }
+    if (!onProduct) {
+      setProfileMenuOpen(false);
+    }
     if (isDesktopApp) return;
-    const onProduct = activeView === "product";
     if (navProductBtn) {
       navProductBtn.classList.toggle("hidden", onProduct);
     }
