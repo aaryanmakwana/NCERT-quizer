@@ -794,7 +794,33 @@
     let anySucceeded = false;
     let lastError = null;
 
-    // 1. Check Neutralino updater manifest (supports one-click in-app updates)
+    // 1. Primary: check GitHub latest release tag
+    try {
+      const release = await fetchJsonWithTimeout(GITHUB_LATEST_RELEASE_API, timeoutMs);
+      if (release && release.tag_name) {
+        anySucceeded = true;
+        const latestVersion = String(release.tag_name).replace(/^v/i, "").trim();
+        if (compareSemver(latestVersion, currentVersion) > 0) {
+          const firstLine = String(release.body || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .find((l) => l && !l.startsWith("#")) || "";
+          return {
+            status: "available",
+            source: "github",
+            currentVersion,
+            latestVersion,
+            releaseNotes: firstLine.slice(0, 160),
+            downloadUrl: release.html_url || DEFAULT_DOWNLOAD_URL,
+            canAutoInstall: false
+          };
+        }
+      }
+    } catch (err) {
+      lastError = err;
+    }
+
+    // 2. Fallback: check Neutralino updater manifest (supports one-click in-app updates)
     if (window.Neutralino && Neutralino.updater && typeof Neutralino.updater.checkForUpdates === "function") {
       try {
         const manifest = await withTimeout(
@@ -823,32 +849,6 @@
       } catch (err) {
         lastError = err;
       }
-    }
-
-    // 2. Fallback: check GitHub latest release tag
-    try {
-      const release = await fetchJsonWithTimeout(GITHUB_LATEST_RELEASE_API, timeoutMs);
-      if (release && release.tag_name) {
-        anySucceeded = true;
-        const latestVersion = String(release.tag_name).replace(/^v/i, "").trim();
-        if (compareSemver(latestVersion, currentVersion) > 0) {
-          const firstLine = String(release.body || "")
-            .split(/\r?\n/)
-            .map((l) => l.trim())
-            .find((l) => l && !l.startsWith("#")) || "";
-          return {
-            status: "available",
-            source: "github",
-            currentVersion,
-            latestVersion,
-            releaseNotes: firstLine.slice(0, 160),
-            downloadUrl: release.html_url || DEFAULT_DOWNLOAD_URL,
-            canAutoInstall: false
-          };
-        }
-      }
-    } catch (err) {
-      lastError = err;
     }
 
     if (anySucceeded) {
