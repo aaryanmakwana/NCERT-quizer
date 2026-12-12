@@ -111,6 +111,45 @@
         ],
         answer: 1,
         explanation: "Without negative coordinates, only points with x ≥ 0 and y ≥ 0 (Quadrant I and the positive axes) can be represented; Quadrants II, III, and IV cannot be located."
+      },
+      {
+        type: "number",
+        question: "What is the perpendicular distance of the point (-7, 12) from the y-axis?",
+        answer: 7,
+        unit: "units",
+        explanation: "The perpendicular distance of any point (x, y) from the y-axis is |x| = |-7| = 7 units."
+      },
+      {
+        type: "number",
+        question: "What is the abscissa (x-coordinate) of the point (9, -4)?",
+        answer: 9,
+        explanation: "In an ordered pair (x, y), the first coordinate x is called the abscissa. For (9, -4), the abscissa is 9."
+      },
+      {
+        type: "text",
+        question: "What is the special name given to the point (0, 0) where the x-axis and y-axis intersect?",
+        answer: "Origin",
+        acceptedAnswers: ["The origin"],
+        placeholder: "Enter name",
+        explanation: "The point of intersection of the horizontal x-axis and vertical y-axis is called the Origin, denoted by O(0, 0)."
+      },
+      {
+        type: "true_false",
+        question: "True or False: The point (0, -6) lies on the y-axis.",
+        answer: true,
+        explanation: "True. Any point with x-coordinate equal to 0 and non-zero y-coordinate lies on the y-axis."
+      },
+      {
+        type: "multi_select",
+        question: "Select all points that lie in Quadrant II (x < 0 and y > 0).",
+        options: [
+          "(-3, 5)",
+          "(4, -2)",
+          "(-1, 8)",
+          "(-6, -4)"
+        ],
+        answer: [0, 2],
+        explanation: "Quadrant II contains all points with a negative x-coordinate and a positive y-coordinate: (-3, 5) and (-1, 8)."
       }
     ],
   templates: [

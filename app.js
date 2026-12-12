@@ -4,7 +4,15 @@
   const STORAGE_KEY_ANALYSIS = "ncert_quiz_analysis_history_v1";
   const STORAGE_KEY_SEEN = "ncert_quiz_seen_generated_v1";
   const STORAGE_KEY_PROFILE = "ncert_quiz_profile_name_v1";
-  const LETTERS = ["A", "B", "C", "D"];
+  const LETTERS = ["A", "B", "C", "D", "E", "F"];
+  const ALL_ANSWER_TYPES = ["mcq", "number", "text", "true_false", "multi_select"];
+  const ANSWER_TYPE_META = {
+    mcq: { label: "MCQ", shortLabel: "MCQ", hint: "Multiple choice" },
+    number: { label: "Number", shortLabel: "Number", hint: "Numeric value" },
+    text: { label: "Name / Text", shortLabel: "Name / Text", hint: "Short string" },
+    true_false: { label: "True / False", shortLabel: "True / False", hint: "Boolean" },
+    multi_select: { label: "Multi-Select", shortLabel: "Multi-Select", hint: "Select all that apply" }
+  };
   const isDesktopApp = Boolean(window.NCERTDesktop && window.NCERTDesktop.isDesktop);
 
   function notifyDesktopDataChanged() {
@@ -18,10 +26,12 @@
     selectedClass: "all",
     activeSubjectId: null,
     selectedChapters: [],
+    selectedAnswerTypes: [...ALL_ANSWER_TYPES],
     questionCount: 10,
     activeSubjectName: "",
     questions: [],
     selectedAnswers: [],
+    committedAnswers: [],
     optionChanges: [],
     visitCounts: [],
     questionTimes: [],
@@ -65,6 +75,13 @@
   const desktopProfilesSection = document.getElementById("desktop-profiles-section");
   const profileListEl = document.getElementById("profile-list");
   const addProfileBtn = document.getElementById("add-profile-btn");
+  const checkUpdatesBtn = document.getElementById("check-updates-btn");
+  const desktopUpdateBanner = document.getElementById("desktop-update-banner");
+  const updateBannerTitle = document.getElementById("update-banner-title");
+  const updateBannerNotes = document.getElementById("update-banner-notes");
+  const updateInstallBtn = document.getElementById("update-install-btn");
+  const updateDownloadBtn = document.getElementById("update-download-btn");
+  const updateDismissBtn = document.getElementById("update-dismiss-btn");
   const profileModal = document.getElementById("profile-modal");
   const profileModalTitle = document.getElementById("profile-modal-title");
   const profileModalSubtitle = document.getElementById("profile-modal-subtitle");
@@ -91,6 +108,10 @@
   const selectAllChaptersBtn = document.getElementById("select-all-chapters-btn");
   const clearAllChaptersBtn = document.getElementById("clear-all-chapters-btn");
   const chapterChecklist = document.getElementById("chapter-checklist");
+  const selectedTypesCount = document.getElementById("selected-types-count");
+  const selectAllTypesBtn = document.getElementById("select-all-types-btn");
+  const resetMcqOnlyBtn = document.getElementById("reset-mcq-only-btn");
+  const answerTypeChecklist = document.getElementById("answer-type-checklist");
   const questionCountInput = document.getElementById("question-count-input");
   const presetButtons = document.querySelectorAll(".preset-btn");
   const countHelperText = document.getElementById("count-helper-text");
@@ -115,6 +136,7 @@
   const feedbackBox = document.getElementById("feedback-box");
   const feedbackStatus = document.getElementById("feedback-status");
   const feedbackExplanation = document.getElementById("feedback-explanation");
+  const keyboardHint = document.getElementById("keyboard-hint");
   const prevBtn = document.getElementById("prev-btn");
   const nextBtn = document.getElementById("next-btn");
 
@@ -147,6 +169,281 @@
       [copy[i], copy[j]] = [copy[j], copy[i]];
     }
     return copy;
+  }
+
+  // Answer Type Helpers (MCQ, Number, Name/Text, True/False, Multi-Select)
+  function getQuestionType(q) {
+    const raw = String((q && q.type) || "mcq").trim().toLowerCase();
+    if (raw === "number" || raw === "numeric" || raw === "num") return "number";
+    if (raw === "text" || raw === "string" || raw === "name" || raw === "short_answer") {
+      return "text";
+    }
+    if (raw === "true_false" || raw === "true-false" || raw === "boolean" || raw === "tf") {
+      return "true_false";
+    }
+    if (
+      raw === "multi_select" ||
+      raw === "multi-select" ||
+      raw === "multi" ||
+      raw === "multiple" ||
+      raw === "checkbox"
+    ) {
+      return "multi_select";
+    }
+    return "mcq";
+  }
+
+  function getQuestionTypeLabel(qOrType) {
+    const type = typeof qOrType === "string" ? qOrType : getQuestionType(qOrType);
+    return (ANSWER_TYPE_META[type] && ANSWER_TYPE_META[type].label) || "MCQ";
+  }
+
+  function getQuestionOptions(q) {
+    const type = getQuestionType(q);
+    if (type === "true_false") {
+      return Array.isArray(q.options) && q.options.length === 2 ? q.options : ["True", "False"];
+    }
+    return Array.isArray(q.options) ? q.options : [];
+  }
+
+  function getTrueFalseCorrectIndex(q) {
+    if (typeof q.answer === "boolean") return q.answer ? 0 : 1;
+    if (typeof q.answer === "number") return q.answer === 0 ? 0 : 1;
+    const str = String(q.answer ?? "").trim().toLowerCase();
+    return str === "true" || str === "t" || str === "yes" || str === "1" ? 0 : 1;
+  }
+
+  function getMultiSelectCorrectIndices(q) {
+    const arr = Array.isArray(q.answer) ? q.answer : [q.answer];
+    return [...new Set(arr.map((n) => Number(n)).filter((n) => Number.isInteger(n) && n >= 0))].sort(
+      (a, b) => a - b
+    );
+  }
+
+  function parseNumericValue(rawInput, unit = "") {
+    if (typeof rawInput === "number") {
+      return Number.isFinite(rawInput) ? rawInput : null;
+    }
+    let cleaned = String(rawInput ?? "").trim();
+    if (!cleaned) return null;
+    cleaned = cleaned.replace(/,/g, "").replace(/−/g, "-");
+
+    if (unit) {
+      const escapedUnit = unit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+      cleaned = cleaned.replace(new RegExp(`\\s*${escapedUnit}\\s*$`, "i"), "").trim();
+    }
+    // Also strip common trailing degree/percent/unit symbols if typed
+    cleaned = cleaned.replace(/\s*(°|%)\s*$/, "").trim();
+
+    // Support simple fractions like "3/4" or "-5/2"
+    const fracMatch = cleaned.match(/^([+-]?\d+(?:\.\d+)?)\s*\/\s*([+-]?\d+(?:\.\d+)?)$/);
+    if (fracMatch) {
+      const num = Number(fracMatch[1]);
+      const den = Number(fracMatch[2]);
+      if (Number.isFinite(num) && Number.isFinite(den) && den !== 0) {
+        return num / den;
+      }
+      return null;
+    }
+
+    if (!/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i.test(cleaned)) {
+      return null;
+    }
+    const parsed = Number(cleaned);
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  function normalizeTextAnswer(rawInput, caseSensitive = false) {
+    let str = String(rawInput ?? "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .replace(/\.+$/, "")
+      .trim();
+    if (!caseSensitive) {
+      str = str.toLowerCase();
+    }
+    return str;
+  }
+
+  function isAnswerProvided(q, userAnswer) {
+    const type = getQuestionType(q);
+    if (type === "mcq" || type === "true_false") {
+      return typeof userAnswer === "number" && Number.isInteger(userAnswer);
+    }
+    if (type === "multi_select") {
+      return Array.isArray(userAnswer) && userAnswer.length > 0;
+    }
+    if (type === "number" || type === "text") {
+      return typeof userAnswer === "string" && userAnswer.trim().length > 0;
+    }
+    return userAnswer !== null && userAnswer !== undefined;
+  }
+
+  function evaluateAnswer(q, userAnswer) {
+    if (!isAnswerProvided(q, userAnswer)) return false;
+    const type = getQuestionType(q);
+
+    if (type === "mcq") {
+      return userAnswer === q.answer;
+    }
+    if (type === "true_false") {
+      return userAnswer === getTrueFalseCorrectIndex(q);
+    }
+    if (type === "multi_select") {
+      const expected = getMultiSelectCorrectIndices(q);
+      const actual = [...new Set(userAnswer.map(Number))].sort((a, b) => a - b);
+      return (
+        expected.length === actual.length &&
+        expected.every((val, idx) => val === actual[idx])
+      );
+    }
+    if (type === "number") {
+      const parsedUser = parseNumericValue(userAnswer, q.unit || "");
+      if (parsedUser === null) return false;
+      const candidates = [q.answer, ...(Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers : [])];
+      return candidates.some((cand) => {
+        const expected = parseNumericValue(cand, q.unit || "");
+        if (expected === null) return false;
+        const tol =
+          typeof q.tolerance === "number"
+            ? q.tolerance
+            : Number.isInteger(expected)
+              ? 1e-9
+              : 0.01;
+        return Math.abs(parsedUser - expected) <= tol;
+      });
+    }
+    if (type === "text") {
+      const caseSensitive = Boolean(q.caseSensitive);
+      const actual = normalizeTextAnswer(userAnswer, caseSensitive);
+      const candidates = [q.answer, ...(Array.isArray(q.acceptedAnswers) ? q.acceptedAnswers : [])];
+      return candidates.some(
+        (cand) => normalizeTextAnswer(cand, caseSensitive) === actual
+      );
+    }
+    return false;
+  }
+
+  function formatCorrectAnswer(q, includeLetter = false) {
+    const type = getQuestionType(q);
+    const options = getQuestionOptions(q);
+
+    if (type === "mcq") {
+      const opt = options[q.answer] ?? String(q.answer ?? "");
+      return includeLetter && LETTERS[q.answer] ? `${LETTERS[q.answer]}. ${opt}` : opt;
+    }
+    if (type === "true_false") {
+      const idx = getTrueFalseCorrectIndex(q);
+      return options[idx] ?? (idx === 0 ? "True" : "False");
+    }
+    if (type === "multi_select") {
+      const indices = getMultiSelectCorrectIndices(q);
+      return indices
+        .map((idx) => {
+          const opt = options[idx] ?? String(idx);
+          return includeLetter && LETTERS[idx] ? `${LETTERS[idx]}. ${opt}` : opt;
+        })
+        .join(", ");
+    }
+    if (type === "number") {
+      const valStr = String(q.answer ?? "");
+      if (q.unit) {
+        const needsSpace = q.unit !== "°" && q.unit !== "%";
+        return needsSpace ? `${valStr} ${q.unit}` : `${valStr}${q.unit}`;
+      }
+      return valStr;
+    }
+    return String(q.answer ?? "");
+  }
+
+  function formatUserAnswer(q, userAnswer, includeLetter = false) {
+    if (!isAnswerProvided(q, userAnswer)) return "Not answered";
+    const type = getQuestionType(q);
+    const options = getQuestionOptions(q);
+
+    if (type === "mcq") {
+      const opt = options[userAnswer] ?? String(userAnswer);
+      return includeLetter && LETTERS[userAnswer] ? `${LETTERS[userAnswer]}. ${opt}` : opt;
+    }
+    if (type === "true_false") {
+      return options[userAnswer] ?? (userAnswer === 0 ? "True" : "False");
+    }
+    if (type === "multi_select") {
+      const indices = [...new Set(userAnswer.map(Number))].sort((a, b) => a - b);
+      return indices
+        .map((idx) => {
+          const opt = options[idx] ?? String(idx);
+          return includeLetter && LETTERS[idx] ? `${LETTERS[idx]}. ${opt}` : opt;
+        })
+        .join(", ");
+    }
+    if (type === "number") {
+      const trimmed = String(userAnswer).trim();
+      if (q.unit && !trimmed.toLowerCase().endsWith(q.unit.toLowerCase())) {
+        const needsSpace = q.unit !== "°" && q.unit !== "%";
+        return needsSpace ? `${trimmed} ${q.unit}` : `${trimmed}${q.unit}`;
+      }
+      return trimmed;
+    }
+    return String(userAnswer).trim();
+  }
+
+  // Smart adaptation: allows eligible existing MCQs to also be practiced as Number or Name/Text
+  const NON_ADAPTABLE_QUESTION_RE =
+    /\bwhich of the following\b|\bwhich statement\b|\bwhich pair\b|\bwhich graph\b|\bwhich option\b|\bincorrect\b|\bnot true\b|\bexcept\b|\bfollowing\b/i;
+
+  function canAdaptMcqToNumber(q) {
+    if (getQuestionType(q) !== "mcq" || !Array.isArray(q.options)) return null;
+    if (NON_ADAPTABLE_QUESTION_RE.test(q.question || "")) return null;
+    const correctText = String(q.options[q.answer] ?? "").trim();
+    const match = correctText.match(
+      /^([+-]?\d+(?:\.\d+)?)\s*(°|%|units?|ft|cm²?|m²?|km|m\/s²?|m\/s|kg|g|N|J|W|Hz|s|min|hr|h)?$/i
+    );
+    if (!match) return null;
+    const value = Number(match[1]);
+    if (!Number.isFinite(value)) return null;
+    return {
+      value,
+      unit: (match[2] || "").trim()
+    };
+  }
+
+  function canAdaptMcqToText(q) {
+    if (getQuestionType(q) !== "mcq" || !Array.isArray(q.options)) return null;
+    if (NON_ADAPTABLE_QUESTION_RE.test(q.question || "")) return null;
+    if (canAdaptMcqToNumber(q)) return null;
+    const correctText = String(q.options[q.answer] ?? "").trim();
+    if (correctText.length < 2 || correctText.length > 32) return null;
+    if (/[;:()]/.test(correctText)) return null;
+    if (/^(yes|no)\b/i.test(correctText)) return null;
+    const words = correctText.split(/\s+/);
+    if (words.length > 4) return null;
+    return { answer: correctText };
+  }
+
+  function adaptMcqQuestion(q, targetType) {
+    if (targetType === "number") {
+      const info = canAdaptMcqToNumber(q);
+      if (!info) return null;
+      return {
+        ...q,
+        type: "number",
+        answer: info.value,
+        unit: info.unit,
+        adaptedFromMcq: true
+      };
+    }
+    if (targetType === "text") {
+      const info = canAdaptMcqToText(q);
+      if (!info) return null;
+      return {
+        ...q,
+        type: "text",
+        answer: info.answer,
+        adaptedFromMcq: true
+      };
+    }
+    return null;
   }
 
   function loadBestScores() {
@@ -1125,6 +1422,43 @@
     );
   }
 
+  function getCheckedAnswerTypes() {
+    if (!answerTypeChecklist) return [...ALL_ANSWER_TYPES];
+    return [...answerTypeChecklist.querySelectorAll('input[type="checkbox"]:checked')].map(
+      (input) => input.value
+    );
+  }
+
+  function setCheckedAnswerTypes(types) {
+    if (!answerTypeChecklist) return;
+    const typeSet = new Set(types);
+    answerTypeChecklist.querySelectorAll('input[type="checkbox"]').forEach((box) => {
+      box.checked = typeSet.has(box.value);
+    });
+  }
+
+  function countQuestionsByType(staticQuestions) {
+    const counts = {
+      mcq: 0,
+      number: 0,
+      text: 0,
+      true_false: 0,
+      multi_select: 0
+    };
+    const adaptable = { number: 0, text: 0 };
+
+    staticQuestions.forEach((q) => {
+      const t = getQuestionType(q);
+      counts[t] = (counts[t] || 0) + 1;
+      if (t === "mcq") {
+        if (canAdaptMcqToNumber(q)) adaptable.number += 1;
+        else if (canAdaptMcqToText(q)) adaptable.text += 1;
+      }
+    });
+
+    return { native: counts, adaptable };
+  }
+
   function syncPresetButtons(value) {
     presetButtons.forEach((btn) => {
       btn.classList.toggle("active", Number(btn.dataset.count) === Number(value));
@@ -1134,9 +1468,49 @@
   function updateSetupSummary() {
     const allBoxes = chapterChecklist.querySelectorAll('input[type="checkbox"]');
     const chosen = getCheckedChapterNames();
+    const chosenTypes = getCheckedAnswerTypes();
+    const chosenTypeSet = new Set(chosenTypes);
     const subject = NCERT_SUBJECTS.find((s) => s.id === state.activeSubjectId);
 
     selectedChaptersCount.textContent = `(${chosen.length} of ${allBoxes.length} selected)`;
+    if (selectedTypesCount) {
+      selectedTypesCount.textContent = `(${chosenTypes.length} of ${ALL_ANSWER_TYPES.length} selected)`;
+    }
+
+    const chosenSet = new Set(chosen);
+    const chapterStaticQuestions = subject
+      ? filterQuestions(subject.questions).filter((q) => chosenSet.has(q.chapter))
+      : [];
+    const { native: typeCounts, adaptable } = countQuestionsByType(chapterStaticQuestions);
+    const templateCount =
+      subject && chosen.length > 0 ? getMatchingTemplates(subject.id, chosen).length : 0;
+
+    if (answerTypeChecklist) {
+      ALL_ANSWER_TYPES.forEach((type) => {
+        const metaEl = answerTypeChecklist.querySelector(`[data-type-count="${type}"]`);
+        if (!metaEl) return;
+        if (!subject || chosen.length === 0) {
+          metaEl.textContent = ANSWER_TYPE_META[type].hint;
+          return;
+        }
+        const nativeCount = typeCounts[type] || 0;
+        const extraAdapt = adaptable[type] || 0;
+        if (type === "mcq") {
+          metaEl.textContent =
+            templateCount > 0
+              ? `${nativeCount} + ${templateCount} dyn`
+              : `${nativeCount} available`;
+        } else if (nativeCount > 0 && extraAdapt > 0) {
+          metaEl.textContent = `${nativeCount} + ${extraAdapt} auto`;
+        } else if (nativeCount > 0) {
+          metaEl.textContent = `${nativeCount} available`;
+        } else if (extraAdapt > 0) {
+          metaEl.textContent = `${extraAdapt} from MCQs`;
+        } else {
+          metaEl.textContent = ANSWER_TYPE_META[type].hint;
+        }
+      });
+    }
 
     if (!subject || chosen.length === 0) {
       startCustomQuizBtn.disabled = true;
@@ -1146,13 +1520,38 @@
       return;
     }
 
-    const chosenSet = new Set(chosen);
-    const staticCount = filterQuestions(subject.questions).filter((q) =>
-      chosenSet.has(q.chapter)
-    ).length;
-    const templateCount = getMatchingTemplates(subject.id, chosen).length;
+    if (chosenTypes.length === 0) {
+      startCustomQuizBtn.disabled = true;
+      downloadSetupPdfBtn.disabled = true;
+      downloadSetupCsvBtn.disabled = true;
+      countHelperText.textContent = "Select at least one answer type to start.";
+      return;
+    }
 
-    const maxAllowed = templateCount > 0 ? 50 : Math.max(1, staticCount);
+    const usableStaticCount = chapterStaticQuestions.filter((q) => {
+      const t = getQuestionType(q);
+      if (chosenTypeSet.has(t)) return true;
+      if (t === "mcq") {
+        if (chosenTypeSet.has("number") && canAdaptMcqToNumber(q)) return true;
+        if (chosenTypeSet.has("text") && canAdaptMcqToText(q)) return true;
+      }
+      return false;
+    }).length;
+
+    const canUseTemplates =
+      templateCount > 0 &&
+      (chosenTypeSet.has("mcq") || chosenTypeSet.has("number") || chosenTypeSet.has("text"));
+
+    if (usableStaticCount === 0 && !canUseTemplates) {
+      startCustomQuizBtn.disabled = true;
+      downloadSetupPdfBtn.disabled = true;
+      downloadSetupCsvBtn.disabled = true;
+      countHelperText.textContent =
+        "No questions match the selected answer types in these chapters. Try enabling MCQ or another chapter.";
+      return;
+    }
+
+    const maxAllowed = canUseTemplates ? 50 : Math.max(1, usableStaticCount);
     questionCountInput.max = String(maxAllowed);
     if (Number(questionCountInput.value) > maxAllowed) {
       questionCountInput.value = String(maxAllowed);
@@ -1161,11 +1560,11 @@
     const requested = Math.max(1, Number(questionCountInput.value) || 1);
     syncPresetButtons(requested);
 
-    if (templateCount > 0) {
+    if (canUseTemplates) {
       countHelperText.textContent =
-        `${staticCount} static questions + ${templateCount} dynamic template${templateCount === 1 ? "" : "s"} available (up to 50 unique questions).`;
+        `${usableStaticCount} matching static questions + ${templateCount} dynamic template${templateCount === 1 ? "" : "s"} available (up to 50 unique questions).`;
     } else {
-      countHelperText.textContent = `${staticCount} question${staticCount === 1 ? "" : "s"} available in the selected chapters.`;
+      countHelperText.textContent = `${usableStaticCount} matching question${usableStaticCount === 1 ? "" : "s"} available for the selected chapters & answer types.`;
     }
 
     startCustomQuizBtn.disabled = false;
@@ -1186,7 +1585,7 @@
     state.activeSubjectId = subjectId;
 
     chaptersSubjectBadge.textContent = `${subject.icon} ${subject.name}${getClassSuffix()}`;
-    chaptersSubtitle.textContent = `Pick any chapters from ${subject.name}${getClassSuffix()} and choose how many questions to practice.`;
+    chaptersSubtitle.textContent = `Pick any chapters from ${subject.name}${getClassSuffix()} and choose answer types & question count.`;
     chapterChecklist.textContent = "";
 
     chapters.forEach((ch) => {
@@ -1218,25 +1617,99 @@
       chapterChecklist.appendChild(label);
     });
 
+    setCheckedAnswerTypes(
+      Array.isArray(state.selectedAnswerTypes) && state.selectedAnswerTypes.length > 0
+        ? state.selectedAnswerTypes
+        : ALL_ANSWER_TYPES
+    );
+
     questionCountInput.value = String(state.questionCount || 10);
     updateSetupSummary();
     showView("chapters");
   }
 
-  // Build custom quiz pool for chosen chapters and exact question count
-  function buildCustomQuizData(subjectId, chosenChapters, requestedCount) {
+  function filterOrAdaptQuestionForTypes(q, chosenTypeSet, preferAdapt = false) {
+    const t = getQuestionType(q);
+    if (t !== "mcq") {
+      return chosenTypeSet.has(t) ? q : null;
+    }
+
+    const allowMcq = chosenTypeSet.has("mcq");
+    const allowNum = chosenTypeSet.has("number");
+    const allowText = chosenTypeSet.has("text");
+
+    if (!allowMcq || preferAdapt) {
+      if (allowNum) {
+        const adapted = adaptMcqQuestion(q, "number");
+        if (adapted) return adapted;
+      }
+      if (allowText) {
+        const adapted = adaptMcqQuestion(q, "text");
+        if (adapted) return adapted;
+      }
+    }
+
+    return allowMcq ? q : null;
+  }
+
+  // Build custom quiz pool for chosen chapters, answer types, and exact question count
+  function buildCustomQuizData(
+    subjectId,
+    chosenChapters,
+    requestedCount,
+    chosenAnswerTypes = ALL_ANSWER_TYPES
+  ) {
     const subject = NCERT_SUBJECTS.find((s) => s.id === subjectId);
     if (!subject || subject.enabled === false || chosenChapters.length === 0) return null;
 
+    const activeTypes =
+      Array.isArray(chosenAnswerTypes) && chosenAnswerTypes.length > 0
+        ? chosenAnswerTypes
+        : ALL_ANSWER_TYPES;
+    const chosenTypeSet = new Set(activeTypes);
     const chosenSet = new Set(chosenChapters);
-    const staticPool = shuffle(
+
+    const rawStatic = shuffle(
       filterQuestions(subject.questions).filter((q) => chosenSet.has(q.chapter))
     );
     const matchingTemplates = shuffle(getMatchingTemplates(subject.id, chosenChapters));
+    const initialDynamic = matchingTemplates.map((tpl) => tpl.generate());
+
+    const nativeNonMcq = [];
+    const adaptedPool = [];
+    const mcqPool = [];
+
+    const hasNativeNumber = rawStatic.some((q) => getQuestionType(q) === "number");
+    const hasNativeText = rawStatic.some((q) => getQuestionType(q) === "text");
+    const wantAdaptSupplement =
+      chosenTypeSet.has("mcq") &&
+      ((chosenTypeSet.has("number") && !hasNativeNumber) ||
+        (chosenTypeSet.has("text") && !hasNativeText));
+
+    shuffle([...rawStatic, ...initialDynamic]).forEach((q, idx) => {
+      const t = getQuestionType(q);
+      if (t !== "mcq") {
+        if (chosenTypeSet.has(t)) nativeNonMcq.push(q);
+        return;
+      }
+      if (!chosenTypeSet.has("mcq")) {
+        const adapted = filterOrAdaptQuestionForTypes(q, chosenTypeSet, true);
+        if (adapted) adaptedPool.push(adapted);
+        return;
+      }
+      if (wantAdaptSupplement && idx % 4 === 0) {
+        const adapted = filterOrAdaptQuestionForTypes(q, chosenTypeSet, true);
+        if (adapted && adapted.type !== "mcq") {
+          adaptedPool.push(adapted);
+          return;
+        }
+      }
+      mcqPool.push(q);
+    });
 
     const pool = [];
-    const initialDynamic = matchingTemplates.map((tpl) => tpl.generate());
-    const combined = shuffle([...staticPool, ...initialDynamic]);
+    // Prioritize including a healthy mix of non-MCQ types when selected alongside MCQ
+    const combined = shuffle([...nativeNonMcq, ...adaptedPool, ...mcqPool]);
     for (const q of combined) {
       if (pool.length >= requestedCount) break;
       pool.push(q);
@@ -1244,9 +1717,17 @@
 
     let tplIndex = 0;
     let safety = 0;
-    while (pool.length < requestedCount && matchingTemplates.length > 0 && safety < 200) {
+    while (pool.length < requestedCount && matchingTemplates.length > 0 && safety < 240) {
       const tpl = matchingTemplates[tplIndex % matchingTemplates.length];
-      pool.push(tpl.generate());
+      const generated = tpl.generate();
+      const kept = filterOrAdaptQuestionForTypes(
+        generated,
+        chosenTypeSet,
+        !chosenTypeSet.has("mcq")
+      );
+      if (kept) {
+        pool.push(kept);
+      }
       tplIndex += 1;
       safety += 1;
     }
@@ -1271,10 +1752,16 @@
     };
   }
 
-  function startCustomSubjectQuiz(subjectId, chosenChapters, requestedCount) {
-    const built = buildCustomQuizData(subjectId, chosenChapters, requestedCount);
+  function startCustomSubjectQuiz(
+    subjectId,
+    chosenChapters,
+    requestedCount,
+    chosenAnswerTypes = state.selectedAnswerTypes
+  ) {
+    const built = buildCustomQuizData(subjectId, chosenChapters, requestedCount, chosenAnswerTypes);
     if (!built) return;
     state.selectedChapters = [...chosenChapters];
+    state.selectedAnswerTypes = [...chosenAnswerTypes];
     state.questionCount = requestedCount;
     beginQuiz(built.subject.id, built.label, built.questions);
   }
@@ -1364,15 +1851,44 @@
         block.appendChild(fig);
       }
 
-      const optList = document.createElement("ul");
-      optList.className = "print-options";
-      q.options.forEach((opt, optIdx) => {
-        const li = document.createElement("li");
-        li.textContent = `(${LETTERS[optIdx]}) ${opt}`;
-        optList.appendChild(li);
-      });
+      const qType = getQuestionType(q);
+      const qOptions = getQuestionOptions(q);
 
-      block.appendChild(optList);
+      if (qType === "mcq" || qType === "multi_select") {
+        if (qType === "multi_select") {
+          const note = document.createElement("p");
+          note.className = "print-q-type-note";
+          note.textContent = "(Select all that apply)";
+          block.appendChild(note);
+        }
+        const optList = document.createElement("ul");
+        optList.className = "print-options";
+        qOptions.forEach((opt, optIdx) => {
+          const li = document.createElement("li");
+          li.textContent =
+            qType === "multi_select"
+              ? `[ ] (${LETTERS[optIdx]}) ${opt}`
+              : `(${LETTERS[optIdx]}) ${opt}`;
+          optList.appendChild(li);
+        });
+        block.appendChild(optList);
+      } else if (qType === "true_false") {
+        const blank = document.createElement("p");
+        blank.className = "print-answer-blank";
+        blank.textContent = `[ ] ${qOptions[0] || "True"}      [ ] ${qOptions[1] || "False"}`;
+        block.appendChild(blank);
+      } else if (qType === "number") {
+        const blank = document.createElement("p");
+        blank.className = "print-answer-blank";
+        const unitSuffix = q.unit ? ` ${q.unit}` : "";
+        blank.textContent = `Answer (Number): ________________________${unitSuffix}`;
+        block.appendChild(blank);
+      } else {
+        const blank = document.createElement("p");
+        blank.className = "print-answer-blank";
+        blank.textContent = "Answer: ____________________________________________";
+        block.appendChild(blank);
+      }
       questionsSection.appendChild(block);
     });
     bodyCell.appendChild(questionsSection);
@@ -1390,11 +1906,11 @@
       item.className = "print-answer-item";
 
       const line = document.createElement("strong");
-      const correctStr = `${LETTERS[q.answer]}. ${q.options[q.answer]}`;
+      const correctStr = formatCorrectAnswer(q, true);
       if (history && history[idx]) {
         const entry = history[idx];
         const status = entry.isCorrect ? "✓ Correct" : "✕ Incorrect";
-        const yours = `${LETTERS[entry.selectedIndex]}. ${q.options[entry.selectedIndex]}`;
+        const yours = formatUserAnswer(q, entry.userAnswer ?? entry.selectedIndex, true);
         line.textContent = entry.isCorrect
           ? `${idx + 1}. ${status} — ${correctStr}`
           : `${idx + 1}. ${status} — Your answer: ${yours} | Correct: ${correctStr}`;
@@ -1639,8 +2155,8 @@
         qLine.textContent = `Q${entry.num}. ${q.question} [${formatDuration(entry.timeSec)} • ${entry.confidence} confidence]`;
 
         const ansLine = document.createElement("p");
-        const yours = `${LETTERS[entry.selectedIndex]}. ${q.options[entry.selectedIndex]}`;
-        const right = `${LETTERS[q.answer]}. ${q.options[q.answer]}`;
+        const yours = formatUserAnswer(q, entry.userAnswer ?? entry.selectedIndex, true);
+        const right = formatCorrectAnswer(q, true);
         ansLine.textContent = `Your answer: ${yours}  |  Correct answer: ${right}`;
 
         const explLine = document.createElement("p");
@@ -1679,6 +2195,7 @@
     const headers = history
       ? [
           "No.",
+          "Type",
           "Class",
           "Chapter",
           "Question",
@@ -1695,6 +2212,7 @@
         ]
       : [
           "No.",
+          "Type",
           "Class",
           "Chapter",
           "Question",
@@ -1708,21 +2226,23 @@
 
     const rows = [headers];
     questions.forEach((q, idx) => {
-      const correctText = `${LETTERS[q.answer]}. ${q.options[q.answer]}`;
+      const qOptions = getQuestionOptions(q);
+      const correctText = formatCorrectAnswer(q, true);
       const baseRow = [
         idx + 1,
+        getQuestionTypeLabel(q),
         q.classLevel,
         q.chapter,
         q.question,
-        q.options[0] ?? "",
-        q.options[1] ?? "",
-        q.options[2] ?? "",
-        q.options[3] ?? ""
+        qOptions[0] ?? "",
+        qOptions[1] ?? "",
+        qOptions[2] ?? "",
+        qOptions[3] ?? ""
       ];
 
       if (history && history[idx]) {
         const entry = history[idx];
-        const yourText = `${LETTERS[entry.selectedIndex]}. ${q.options[entry.selectedIndex]}`;
+        const yourText = formatUserAnswer(q, entry.userAnswer ?? entry.selectedIndex, true);
         rows.push([
           ...baseRow,
           yourText,
@@ -1781,6 +2301,7 @@
     state.activeSubjectName = subjectLabel;
     state.questions = questions;
     state.selectedAnswers = new Array(questions.length).fill(null);
+    state.committedAnswers = new Array(questions.length).fill(null);
     state.optionChanges = new Array(questions.length).fill(0);
     state.visitCounts = new Array(questions.length).fill(0);
     state.questionTimes = new Array(questions.length).fill(0);
@@ -1798,11 +2319,30 @@
 
   // Render Current Question
   function getAnsweredCount() {
-    return state.selectedAnswers.filter((ans) => ans !== null).length;
+    return state.questions.reduce(
+      (count, q, idx) => count + (isAnswerProvided(q, state.selectedAnswers[idx]) ? 1 : 0),
+      0
+    );
+  }
+
+  function syncQuizProgressUI() {
+    const q = state.questions[state.currentIndex];
+    const total = state.questions.length;
+    const answeredCount = getAnsweredCount();
+    const currentAnswered = isAnswerProvided(q, state.selectedAnswers[state.currentIndex]);
+
+    quizScoreLive.textContent = `Answered: ${answeredCount} / ${total}`;
+    const completedPct = total > 0 ? Math.round((answeredCount / total) * 100) : 0;
+    progressFill.style.width = `${completedPct}%`;
+    progressBar.setAttribute("aria-valuenow", String(completedPct));
+
+    const isLast = state.currentIndex === total - 1;
+    nextBtn.disabled = isLast ? answeredCount < total : !currentAnswered;
   }
 
   function renderQuestion() {
     const q = state.questions[state.currentIndex];
+    const qType = getQuestionType(q);
     const total = state.questions.length;
     const chosen = state.selectedAnswers[state.currentIndex];
     const answeredCount = getAnsweredCount();
@@ -1812,6 +2352,12 @@
     questionCounter.textContent = `Question ${state.currentIndex + 1} of ${total}`;
     const subjectPrefix = q.subjectName ? `${q.subjectName} • ` : "";
     chapterTag.textContent = `${subjectPrefix}${q.classLevel} • ${q.chapter}`;
+
+    const typeChip = document.createElement("span");
+    typeChip.className = "type-chip";
+    typeChip.textContent = getQuestionTypeLabel(qType);
+    chapterTag.appendChild(typeChip);
+
     if (q.isDynamic) {
       const chip = document.createElement("span");
       chip.className = "dynamic-chip";
@@ -1832,37 +2378,143 @@
       questionFigure.classList.add("hidden");
     }
     optionsList.textContent = "";
+    optionsList.className = qType === "true_false" ? "options-list true-false-grid" : "options-list";
 
-    q.options.forEach((optionText, idx) => {
-      const btn = document.createElement("button");
-      btn.type = "button";
-      btn.className = "option-btn";
-      if (chosen === idx) btn.classList.add("selected");
-      btn.dataset.index = String(idx);
+    if (qType === "mcq" || qType === "true_false") {
+      const qOptions = getQuestionOptions(q);
+      qOptions.forEach((optionText, idx) => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn";
+        if (chosen === idx) btn.classList.add("selected");
+        btn.dataset.index = String(idx);
+        btn.setAttribute("aria-pressed", String(chosen === idx));
 
-      const letter = document.createElement("span");
-      letter.className = "option-letter";
-      letter.textContent = LETTERS[idx];
+        const letter = document.createElement("span");
+        letter.className = "option-letter";
+        letter.textContent = qType === "true_false" ? (idx === 0 ? "T" : "F") : LETTERS[idx] || String(idx + 1);
 
-      const text = document.createElement("span");
-      text.className = "option-text";
-      text.textContent = optionText;
+        const text = document.createElement("span");
+        text.className = "option-text";
+        text.textContent = optionText;
 
-      const mark = document.createElement("span");
-      mark.className = "option-mark";
-      mark.setAttribute("aria-hidden", "true");
-      if (chosen === idx) mark.textContent = "●";
+        const mark = document.createElement("span");
+        mark.className = "option-mark";
+        mark.setAttribute("aria-hidden", "true");
+        if (chosen === idx) mark.textContent = "●";
 
-      btn.append(letter, text, mark);
-      btn.addEventListener("click", () => handleAnswer(idx));
-      optionsList.appendChild(btn);
-    });
+        btn.append(letter, text, mark);
+        btn.addEventListener("click", () => handleAnswer(idx));
+        optionsList.appendChild(btn);
+      });
+    } else if (qType === "multi_select") {
+      const selectedSet = new Set(Array.isArray(chosen) ? chosen : []);
+      const hintEl = document.createElement("p");
+      hintEl.className = "multi-select-hint";
+      hintEl.textContent = "Select all that apply:";
+      optionsList.appendChild(hintEl);
+
+      const qOptions = getQuestionOptions(q);
+      qOptions.forEach((optionText, idx) => {
+        const isSelected = selectedSet.has(idx);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "option-btn multi-option";
+        if (isSelected) btn.classList.add("selected");
+        btn.dataset.index = String(idx);
+        btn.setAttribute("aria-pressed", String(isSelected));
+
+        const letter = document.createElement("span");
+        letter.className = "option-letter";
+        letter.textContent = LETTERS[idx] || String(idx + 1);
+
+        const text = document.createElement("span");
+        text.className = "option-text";
+        text.textContent = optionText;
+
+        const mark = document.createElement("span");
+        mark.className = "option-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = isSelected ? "☑" : "☐";
+
+        btn.append(letter, text, mark);
+        btn.addEventListener("click", () => handleMultiSelectToggle(idx));
+        optionsList.appendChild(btn);
+      });
+    } else if (qType === "number" || qType === "text") {
+      const wrap = document.createElement("div");
+      wrap.className = "text-answer-wrap";
+
+      const label = document.createElement("label");
+      label.className = "text-answer-label";
+      const inputId = `quiz-answer-input-${state.currentIndex}`;
+      label.setAttribute("for", inputId);
+      label.textContent =
+        q.label || (qType === "number" ? "Enter your numeric answer" : "Type your answer (name / term)");
+
+      const row = document.createElement("div");
+      row.className = "text-answer-input-row";
+
+      const input = document.createElement("input");
+      input.id = inputId;
+      input.type = "text";
+      input.className = `text-answer-input${qType === "number" ? " is-number" : ""}`;
+      input.autocomplete = "off";
+      input.spellcheck = qType === "text";
+      if (qType === "number") {
+        input.setAttribute("inputmode", "decimal");
+        input.placeholder = q.placeholder || "e.g. 42, -3.5, or 3/4";
+      } else {
+        input.placeholder = q.placeholder || "Type name or short answer...";
+      }
+      input.value = typeof chosen === "string" ? chosen : "";
+      input.addEventListener("input", (event) => handleTextInput(event.target.value));
+
+      row.appendChild(input);
+
+      if (qType === "number" && q.unit) {
+        const unitBadge = document.createElement("span");
+        unitBadge.className = "answer-unit-badge";
+        unitBadge.textContent = q.unit;
+        row.appendChild(unitBadge);
+      }
+
+      const hint = document.createElement("p");
+      hint.className = "answer-input-hint";
+      hint.textContent =
+        qType === "number"
+          ? q.unit
+            ? `Enter only the numerical value in ${q.unit} (decimals or fractions like 3/4 accepted).`
+            : "Enter a number (integers, decimals, or simple fractions like 3/4)."
+          : q.caseSensitive
+            ? "Spelling and capitalization matter for this answer."
+            : "Case-insensitive — extra spaces are ignored.";
+
+      wrap.append(label, row, hint);
+      optionsList.appendChild(wrap);
+
+      setTimeout(() => {
+        input.focus();
+      }, 20);
+    }
+
+    if (keyboardHint) {
+      if (qType === "mcq") {
+        keyboardHint.textContent = "Tip: Press 1–4 to choose, Enter for next";
+      } else if (qType === "true_false") {
+        keyboardHint.textContent = "Tip: Press T/F (or 1–2) to choose, Enter for next";
+      } else if (qType === "multi_select") {
+        keyboardHint.textContent = "Tip: Press 1–4 to toggle options, Enter for next";
+      } else {
+        keyboardHint.textContent = "Tip: Type your answer and press Enter for next";
+      }
+    }
 
     feedbackBox.className = "feedback-box hidden";
     prevBtn.disabled = state.currentIndex === 0;
     const isLast = state.currentIndex === total - 1;
     nextBtn.textContent = isLast ? "Submit Quiz ✓" : "Next Question →";
-    nextBtn.disabled = isLast ? answeredCount < total : chosen === null;
+    syncQuizProgressUI();
     startQuestionTimer();
   }
 
@@ -1873,27 +2525,68 @@
     }
     state.selectedAnswers[state.currentIndex] = selectedIndex;
 
-    const total = state.questions.length;
-    const answeredCount = getAnsweredCount();
-    quizScoreLive.textContent = `Answered: ${answeredCount} / ${total}`;
-
     const buttons = optionsList.querySelectorAll(".option-btn");
     buttons.forEach((btn, idx) => {
       const isSelected = idx === selectedIndex;
       btn.classList.toggle("selected", isSelected);
+      btn.setAttribute("aria-pressed", String(isSelected));
       const mark = btn.querySelector(".option-mark");
       mark.textContent = isSelected ? "●" : "";
     });
 
-    const completedPct = Math.round((answeredCount / total) * 100);
-    progressFill.style.width = `${completedPct}%`;
-    progressBar.setAttribute("aria-valuenow", String(completedPct));
+    syncQuizProgressUI();
+  }
 
-    const isLast = state.currentIndex === total - 1;
-    nextBtn.disabled = isLast ? answeredCount < total : false;
+  function handleMultiSelectToggle(optionIndex) {
+    const current = Array.isArray(state.selectedAnswers[state.currentIndex])
+      ? [...state.selectedAnswers[state.currentIndex]]
+      : [];
+    const pos = current.indexOf(optionIndex);
+    if (pos === -1) {
+      current.push(optionIndex);
+    } else {
+      current.splice(pos, 1);
+      state.optionChanges[state.currentIndex] += 1;
+    }
+    current.sort((a, b) => a - b);
+    state.selectedAnswers[state.currentIndex] = current.length > 0 ? current : null;
+
+    const selectedSet = new Set(current);
+    const buttons = optionsList.querySelectorAll(".option-btn");
+    buttons.forEach((btn, idx) => {
+      const isSelected = selectedSet.has(idx);
+      btn.classList.toggle("selected", isSelected);
+      btn.setAttribute("aria-pressed", String(isSelected));
+      const mark = btn.querySelector(".option-mark");
+      mark.textContent = isSelected ? "☑" : "☐";
+    });
+
+    syncQuizProgressUI();
+  }
+
+  function handleTextInput(rawValue) {
+    state.selectedAnswers[state.currentIndex] = rawValue;
+    syncQuizProgressUI();
+  }
+
+  function commitTypedAnswerIfChanged() {
+    const idx = state.currentIndex;
+    const q = state.questions[idx];
+    if (!q) return;
+    const qType = getQuestionType(q);
+    if (qType !== "number" && qType !== "text") return;
+    const current = String(state.selectedAnswers[idx] ?? "").trim();
+    const prevCommitted = state.committedAnswers[idx];
+    if (prevCommitted !== null && current && prevCommitted !== current) {
+      state.optionChanges[idx] += 1;
+    }
+    if (current) {
+      state.committedAnswers[idx] = current;
+    }
   }
 
   function submitQuiz() {
+    commitTypedAnswerIfChanged();
     recordCurrentQuestionTime();
     stopQuestionTimer();
     const totalTime = state.questionTimes.reduce((s, t) => s + t, 0);
@@ -1901,8 +2594,8 @@
 
     state.score = 0;
     state.history = state.questions.map((q, idx) => {
-      const selectedIndex = state.selectedAnswers[idx];
-      const isCorrect = selectedIndex === q.answer;
+      const userAnswer = state.selectedAnswers[idx];
+      const isCorrect = evaluateAnswer(q, userAnswer);
       if (isCorrect) state.score += 1;
       const timeSec = state.questionTimes[idx] || 0;
       const optionChanges = state.optionChanges[idx] || 0;
@@ -1910,7 +2603,8 @@
       const { level, score } = inferConfidence(timeSec, optionChanges, revisits, avgTime);
       return {
         question: q,
-        selectedIndex,
+        userAnswer,
+        selectedIndex: typeof userAnswer === "number" ? userAnswer : null,
         isCorrect,
         timeSec,
         optionChanges,
@@ -1926,6 +2620,7 @@
   }
 
   function advanceQuiz() {
+    const q = state.questions[state.currentIndex];
     const isLast = state.currentIndex === state.questions.length - 1;
     if (isLast) {
       if (getAnsweredCount() === state.questions.length) {
@@ -1933,7 +2628,8 @@
       }
       return;
     }
-    if (state.selectedAnswers[state.currentIndex] === null) return;
+    if (!isAnswerProvided(q, state.selectedAnswers[state.currentIndex])) return;
+    commitTypedAnswerIfChanged();
     recordCurrentQuestionTime();
     state.currentIndex += 1;
     renderQuestion();
@@ -1941,6 +2637,7 @@
 
   function goToPreviousQuestion() {
     if (state.currentIndex === 0) return;
+    commitTypedAnswerIfChanged();
     recordCurrentQuestionTime();
     state.currentIndex -= 1;
     renderQuestion();
@@ -2062,7 +2759,7 @@
       const meta = document.createElement("div");
       meta.className = "review-item-meta";
       const subjectPrefix = q.subjectName ? `${q.subjectName} • ` : "";
-      meta.textContent = `${isCorrect ? "✓ Correct" : "✕ Incorrect"} • ${formatDuration(entry.timeSec)} • ${entry.confidence} confidence • ${subjectPrefix}${q.classLevel} — ${q.chapter}`;
+      meta.textContent = `${isCorrect ? "✓ Correct" : "✕ Incorrect"} • ${getQuestionTypeLabel(q)} • ${formatDuration(entry.timeSec)} • ${entry.confidence} confidence • ${subjectPrefix}${q.classLevel} — ${q.chapter}`;
 
       const heading = document.createElement("h3");
       heading.textContent = `${idx + 1}. ${q.question}`;
@@ -2078,10 +2775,12 @@
 
       const answers = document.createElement("p");
       answers.className = "review-answers";
+      const userAnsText = formatUserAnswer(q, entry.userAnswer ?? selectedIndex, false);
+      const correctAnsText = formatCorrectAnswer(q, false);
       if (isCorrect) {
-        answers.textContent = `Your answer: ${q.options[selectedIndex]}`;
+        answers.textContent = `Your answer: ${userAnsText}`;
       } else {
-        answers.textContent = `Your answer: ${q.options[selectedIndex]}  |  Correct answer: ${q.options[q.answer]}`;
+        answers.textContent = `Your answer: ${userAnsText}  |  Correct answer: ${correctAnsText}`;
       }
 
       const expl = document.createElement("p");
@@ -2190,6 +2889,29 @@
     updateSetupSummary();
   });
 
+  if (answerTypeChecklist) {
+    answerTypeChecklist.addEventListener("change", () => {
+      state.selectedAnswerTypes = getCheckedAnswerTypes();
+      updateSetupSummary();
+    });
+  }
+
+  if (selectAllTypesBtn) {
+    selectAllTypesBtn.addEventListener("click", () => {
+      setCheckedAnswerTypes(ALL_ANSWER_TYPES);
+      state.selectedAnswerTypes = [...ALL_ANSWER_TYPES];
+      updateSetupSummary();
+    });
+  }
+
+  if (resetMcqOnlyBtn) {
+    resetMcqOnlyBtn.addEventListener("click", () => {
+      setCheckedAnswerTypes(["mcq"]);
+      state.selectedAnswerTypes = ["mcq"];
+      updateSetupSummary();
+    });
+  }
+
   questionCountInput.addEventListener("input", updateSetupSummary);
 
   presetButtons.forEach((btn) => {
@@ -2204,22 +2926,25 @@
   quizSetupForm.addEventListener("submit", (event) => {
     event.preventDefault();
     const chosen = getCheckedChapterNames();
+    const chosenTypes = getCheckedAnswerTypes();
     const max = Number(questionCountInput.max) || 50;
     const count = Math.min(Math.max(1, Number(questionCountInput.value) || 1), max);
-    if (state.activeSubjectId && chosen.length > 0) {
-      startCustomSubjectQuiz(state.activeSubjectId, chosen, count);
+    if (state.activeSubjectId && chosen.length > 0 && chosenTypes.length > 0) {
+      startCustomSubjectQuiz(state.activeSubjectId, chosen, count, chosenTypes);
     }
   });
 
   downloadSetupPdfBtn.addEventListener("click", () => {
     const chosen = getCheckedChapterNames();
+    const chosenTypes = getCheckedAnswerTypes();
     const max = Number(questionCountInput.max) || 50;
     const count = Math.min(Math.max(1, Number(questionCountInput.value) || 1), max);
-    if (!state.activeSubjectId || chosen.length === 0) return;
+    if (!state.activeSubjectId || chosen.length === 0 || chosenTypes.length === 0) return;
 
     state.selectedChapters = [...chosen];
+    state.selectedAnswerTypes = [...chosenTypes];
     state.questionCount = count;
-    const built = buildCustomQuizData(state.activeSubjectId, chosen, count);
+    const built = buildCustomQuizData(state.activeSubjectId, chosen, count, chosenTypes);
     if (!built) return;
 
     downloadQuizAsPdf({
@@ -2231,13 +2956,15 @@
 
   downloadSetupCsvBtn.addEventListener("click", () => {
     const chosen = getCheckedChapterNames();
+    const chosenTypes = getCheckedAnswerTypes();
     const max = Number(questionCountInput.max) || 50;
     const count = Math.min(Math.max(1, Number(questionCountInput.value) || 1), max);
-    if (!state.activeSubjectId || chosen.length === 0) return;
+    if (!state.activeSubjectId || chosen.length === 0 || chosenTypes.length === 0) return;
 
     state.selectedChapters = [...chosen];
+    state.selectedAnswerTypes = [...chosenTypes];
     state.questionCount = count;
-    const built = buildCustomQuizData(state.activeSubjectId, chosen, count);
+    const built = buildCustomQuizData(state.activeSubjectId, chosen, count, chosenTypes);
     if (!built) return;
 
     downloadQuizAsCsv({
@@ -2300,7 +3027,12 @@
     if (state.activeSubjectId === "mixed") {
       startMixedQuiz();
     } else if (state.activeSubjectId && state.selectedChapters.length > 0) {
-      startCustomSubjectQuiz(state.activeSubjectId, state.selectedChapters, state.questionCount);
+      startCustomSubjectQuiz(
+        state.activeSubjectId,
+        state.selectedChapters,
+        state.questionCount,
+        state.selectedAnswerTypes
+      );
     }
   });
 
@@ -2314,12 +3046,35 @@
   document.addEventListener("keydown", (event) => {
     if (views.quiz.classList.contains("hidden")) return;
 
-    const keyIndex = ["1", "2", "3", "4"].indexOf(event.key);
+    const activeTag = document.activeElement && document.activeElement.tagName;
+    const isTypingInInput = activeTag === "INPUT" || activeTag === "TEXTAREA";
+
+    if (event.key === "Enter" && !nextBtn.disabled && document.activeElement !== nextBtn) {
+      event.preventDefault();
+      advanceQuiz();
+      return;
+    }
+
+    if (isTypingInInput) return;
+
+    const currentQuestion = state.questions[state.currentIndex];
+    const qType = currentQuestion ? getQuestionType(currentQuestion) : "mcq";
+
+    if (qType === "true_false") {
+      if (event.key === "1" || event.key.toLowerCase() === "t") {
+        const btn = optionsList.querySelector('.option-btn[data-index="0"]');
+        if (btn) btn.click();
+      } else if (event.key === "2" || event.key.toLowerCase() === "f") {
+        const btn = optionsList.querySelector('.option-btn[data-index="1"]');
+        if (btn) btn.click();
+      }
+      return;
+    }
+
+    const keyIndex = ["1", "2", "3", "4", "5", "6"].indexOf(event.key);
     if (keyIndex !== -1) {
       const btn = optionsList.querySelector(`.option-btn[data-index="${keyIndex}"]`);
       if (btn) btn.click();
-    } else if (event.key === "Enter" && !nextBtn.disabled && document.activeElement !== nextBtn) {
-      advanceQuiz();
     }
   });
 
@@ -2395,6 +3150,121 @@
     });
   }
 
+  let latestUpdateInfo = null;
+
+  function showUpdateBanner(info) {
+    if (!desktopUpdateBanner || !info) return;
+    latestUpdateInfo = info;
+
+    if (updateBannerTitle) {
+      updateBannerTitle.textContent = `✨ Update available: v${info.latestVersion} (current: v${info.currentVersion})`;
+    }
+    if (updateBannerNotes) {
+      updateBannerNotes.textContent =
+        info.releaseNotes || "A newer version of NCERT Quiz is ready to install.";
+    }
+    if (updateInstallBtn) {
+      updateInstallBtn.classList.toggle("hidden", !info.canAutoInstall);
+      updateInstallBtn.disabled = false;
+      updateInstallBtn.textContent = "Update & Restart";
+    }
+    if (updateDownloadBtn) {
+      updateDownloadBtn.className = info.canAutoInstall
+        ? "btn btn-secondary btn-sm"
+        : "btn btn-primary btn-sm";
+      updateDownloadBtn.textContent = info.canAutoInstall ? "Release Page ↗" : "Download Update ↗";
+    }
+    desktopUpdateBanner.classList.remove("hidden");
+  }
+
+  async function runDesktopUpdateCheck({ silent = false } = {}) {
+    if (
+      !isDesktopApp ||
+      !window.NCERTDesktop ||
+      typeof window.NCERTDesktop.checkForUpdates !== "function"
+    ) {
+      return null;
+    }
+
+    if (!silent) {
+      if (checkUpdatesBtn) checkUpdatesBtn.disabled = true;
+      updateProfileUI("Checking for updates...");
+    }
+
+    try {
+      const result = await window.NCERTDesktop.checkForUpdates();
+      if (result && result.status === "available") {
+        showUpdateBanner(result);
+        if (!silent) {
+          updateProfileUI(`Update v${result.latestVersion} is available!`);
+          setProfileMenuOpen(false);
+        }
+      } else if (!silent) {
+        if (result && result.status === "up-to-date") {
+          updateProfileUI(`You're up to date (v${result.currentVersion}).`);
+        } else if (result && result.status === "offline") {
+          updateProfileUI("You appear to be offline — could not check for updates.");
+        } else {
+          updateProfileUI("Could not check for updates right now.");
+        }
+      }
+      return result;
+    } catch {
+      if (!silent) {
+        updateProfileUI("Could not check for updates right now.");
+      }
+      return null;
+    } finally {
+      if (!silent && checkUpdatesBtn) {
+        checkUpdatesBtn.disabled = false;
+      }
+    }
+  }
+
+  if (checkUpdatesBtn) {
+    checkUpdatesBtn.addEventListener("click", () => {
+      runDesktopUpdateCheck({ silent: false });
+    });
+  }
+
+  if (updateDismissBtn && desktopUpdateBanner) {
+    updateDismissBtn.addEventListener("click", () => {
+      desktopUpdateBanner.classList.add("hidden");
+    });
+  }
+
+  if (updateDownloadBtn) {
+    updateDownloadBtn.addEventListener("click", () => {
+      const url =
+        (latestUpdateInfo && latestUpdateInfo.downloadUrl) ||
+        "https://github.com/aaryanmakwana/NCERT-quizer/releases/latest";
+      if (window.NCERTDesktop && typeof window.NCERTDesktop.openExternalUrl === "function") {
+        window.NCERTDesktop.openExternalUrl(url);
+      } else {
+        window.open(url, "_blank", "noopener,noreferrer");
+      }
+    });
+  }
+
+  if (updateInstallBtn) {
+    updateInstallBtn.addEventListener("click", async () => {
+      if (!window.NCERTDesktop || typeof window.NCERTDesktop.installUpdate !== "function") return;
+      updateInstallBtn.disabled = true;
+      updateInstallBtn.textContent = "Installing...";
+      try {
+        await window.NCERTDesktop.installUpdate();
+      } catch (err) {
+        updateInstallBtn.disabled = false;
+        updateInstallBtn.textContent = "Retry Install";
+        if (updateBannerNotes) {
+          updateBannerNotes.textContent =
+            "Auto-install failed. You can download the latest installer from the release page instead.";
+        }
+        console.warn("[Desktop] Update install failed:", err);
+      }
+    });
+  }
+
   async function init() {
     let desktopInfo = null;
     if (isDesktopApp) {
@@ -2427,6 +3297,11 @@
 
     if (isDesktopApp && desktopInfo && desktopInfo.needsOnboarding) {
       openProfileModal("onboarding");
+    }
+
+    if (isDesktopApp) {
+      // Non-blocking background check for updates on desktop launch
+      runDesktopUpdateCheck({ silent: true });
     }
   }
 

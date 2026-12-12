@@ -170,6 +170,34 @@
     return `${sign}${num}${variable}`;
   }
 
+  function normalizeQuestionType(rawType) {
+    const key = String(rawType || "mcq").trim().toLowerCase();
+    if (key === "number" || key === "numeric" || key === "num") return "number";
+    if (key === "text" || key === "string" || key === "name" || key === "short_answer") {
+      return "text";
+    }
+    if (key === "true_false" || key === "true-false" || key === "boolean" || key === "tf") {
+      return "true_false";
+    }
+    if (key === "multi_select" || key === "multi-select" || key === "multi" || key === "multiple" || key === "checkbox") {
+      return "multi_select";
+    }
+    return "mcq";
+  }
+
+  function normalizeQuestion(q, extra = {}) {
+    const type = normalizeQuestionType(q && q.type);
+    const base = {
+      ...extra,
+      ...q,
+      type
+    };
+    if (type === "true_false" && !Array.isArray(base.options)) {
+      base.options = ["True", "False"];
+    }
+    return base;
+  }
+
   const helpers = {
     randInt,
     pick,
@@ -177,7 +205,8 @@
     lcm,
     shuffle,
     makeOptions,
-    formatSignedTerm
+    formatSignedTerm,
+    normalizeQuestionType
   };
 
   /**
@@ -191,11 +220,12 @@
     }
 
     questions.forEach((q) => {
-      subject.questions.push({
-        classLevel,
-        chapter,
-        ...q
-      });
+      subject.questions.push(
+        normalizeQuestion(q, {
+          classLevel,
+          chapter
+        })
+      );
     });
 
     templates.forEach((templateFn) => {
@@ -213,12 +243,11 @@
             }
           }
           markGeneratedSeen(generated.question);
-          return {
+          return normalizeQuestion(generated, {
             classLevel,
             chapter,
-            isDynamic: true,
-            ...generated
-          };
+            isDynamic: true
+          });
         }
       });
     });

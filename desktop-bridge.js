@@ -723,6 +723,169 @@
     return { loadedExternal: true, count: loadedCount };
   }
 
+  const UPDATE_MANIFEST_URL =
+    "https://raw.githubusercontent.com/aaryanmakwana/NCERT-quizer/main/update-manifest.json";
+  const GITHUB_LATEST_RELEASE_API =
+    "https://api.github.com/repos/aaryanmakwana/NCERT-quizer/releases/latest";
+  const DEFAULT_DOWNLOAD_URL =
+    "https://github.com/aaryanmakwana/NCERT-quizer/releases/latest";
+
+  function getAppVersion() {
+    if (typeof window !== "undefined" && window.NL_APPVERSION) {
+      return String(window.NL_APPVERSION).replace(/^v/i, "").trim();
+    }
+    return "1.0.0";
+  }
+
+  function compareSemver(a, b) {
+    const parse = (v) =>
+      String(v || "0.0.0")
+        .replace(/^v/i, "")
+        .split("-")[0]
+        .split(".")
+        .map((n) => parseInt(n, 10) || 0);
+    const pa = parse(a);
+    const pb = parse(b);
+    const len = Math.max(pa.length, pb.length, 3);
+    for (let i = 0; i < len; i += 1) {
+      const diff = (pa[i] || 0) - (pb[i] || 0);
+      if (diff !== 0) return diff > 0 ? 1 : -1;
+    }
+    return 0;
+  }
+
+  function withTimeout(promise, ms) {
+    let timer = null;
+    const timeout = new Promise((_, reject) => {
+      timer = setTimeout(() => reject(new Error("Update check timed out")), ms);
+    });
+    return Promise.race([promise, timeout]).finally(() => {
+      if (timer) clearTimeout(timer);
+    });
+  }
+
+  async function fetchJsonWithTimeout(url, timeoutMs = 5000) {
+    const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+    const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+    try {
+      const response = await fetch(url, {
+        cache: "no-store",
+        headers: { Accept: "application/json" },
+        signal: controller ? controller.signal : undefined
+      });
+      if (!response.ok) {
+        throw new Error(`HTTP ${response.status}`);
+      }
+      return await response.json();
+    } finally {
+      if (timer) clearTimeout(timer);
+    }
+  }
+
+  async function checkForUpdates({ timeoutMs = 5000 } = {}) {
+    const currentVersion = getAppVersion();
+    if (!isDesktop) {
+      return { status: "unsupported", currentVersion };
+    }
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      return { status: "offline", currentVersion };
+    }
+
+    let anySucceeded = false;
+    let lastError = null;
+
+    // 1. Check Neutralino updater manifest (supports one-click in-app updates)
+    if (window.Neutralino && Neutralino.updater && typeof Neutralino.updater.checkForUpdates === "function") {
+      try {
+        const manifest = await withTimeout(
+          Neutralino.updater.checkForUpdates(UPDATE_MANIFEST_URL),
+          timeoutMs
+        );
+        if (manifest && manifest.version) {
+          anySucceeded = true;
+          const latestVersion = String(manifest.version).replace(/^v/i, "").trim();
+          if (compareSemver(latestVersion, currentVersion) > 0) {
+            const extra = manifest.data && typeof manifest.data === "object" ? manifest.data : {};
+            return {
+              status: "available",
+              source: "manifest",
+              currentVersion,
+              latestVersion,
+              releaseNotes: typeof extra.releaseNotes === "string" ? extra.releaseNotes : "",
+              downloadUrl:
+                typeof extra.downloadUrl === "string" && extra.downloadUrl
+                  ? extra.downloadUrl
+                  : DEFAULT_DOWNLOAD_URL,
+              canAutoInstall: Boolean(manifest.resourcesURL)
+            };
+          }
+        }
+      } catch (err) {
+        lastError = err;
+      }
+    }
+
+    // 2. Fallback: check GitHub latest release tag
+    try {
+      const release = await fetchJsonWithTimeout(GITHUB_LATEST_RELEASE_API, timeoutMs);
+      if (release && release.tag_name) {
+        anySucceeded = true;
+        const latestVersion = String(release.tag_name).replace(/^v/i, "").trim();
+        if (compareSemver(latestVersion, currentVersion) > 0) {
+          const firstLine = String(release.body || "")
+            .split(/\r?\n/)
+            .map((l) => l.trim())
+            .find((l) => l && !l.startsWith("#")) || "";
+          return {
+            status: "available",
+            source: "github",
+            currentVersion,
+            latestVersion,
+            releaseNotes: firstLine.slice(0, 160),
+            downloadUrl: release.html_url || DEFAULT_DOWNLOAD_URL,
+            canAutoInstall: false
+          };
+        }
+      }
+    } catch (err) {
+      lastError = err;
+    }
+
+    if (anySucceeded) {
+      return {
+        status: "up-to-date",
+        currentVersion,
+        latestVersion: currentVersion
+      };
+    }
+
+    return {
+      status: "error",
+      currentVersion,
+      error: lastError && lastError.message ? lastError.message : "Could not reach update server"
+    };
+  }
+
+  async function installUpdate() {
+    if (!isDesktop || !window.Neutralino || !Neutralino.updater) {
+      throw new Error("In-app updater is not available.");
+    }
+    await Neutralino.updater.install();
+    if (Neutralino.app && typeof Neutralino.app.restartProcess === "function") {
+      await Neutralino.app.restartProcess();
+    }
+  }
+
+  async function openExternalUrl(url) {
+    const safeUrl = String(url || "").trim();
+    if (!/^https?:\/\//i.test(safeUrl)) return;
+    if (isDesktop && window.Neutralino && Neutralino.os && typeof Neutralino.os.open === "function") {
+      await Neutralino.os.open(safeUrl);
+    } else {
+      window.open(safeUrl, "_blank", "noopener,noreferrer");
+    }
+  }
+
   window.NCERTDesktop = {
     isDesktop,
     initDesktop,
@@ -736,6 +899,10 @@
     }),
     scheduleSave,
     saveUserDataNow,
+    getAppVersion,
+    checkForUpdates,
+    installUpdate,
+    openExternalUrl,
     getPaths: () => ({
       userDataDir,
       profilesDir,

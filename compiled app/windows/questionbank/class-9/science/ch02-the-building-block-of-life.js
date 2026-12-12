@@ -752,6 +752,47 @@
         ],
         answer: 0,
         explanation: "Because meiosis reduces gametes to half the chromosome number (n), fusion of male (n) and female (n) gametes during fertilization restores the species' constant chromosome number (2n) across generations."
+      },
+      {
+        type: "text",
+        question: "Name the scientist who first discovered and coined the term 'cell' while observing cork slices in 1665.",
+        answer: "Robert Hooke",
+        acceptedAnswers: ["Hooke"],
+        placeholder: "Enter scientist's name",
+        explanation: "Robert Hooke observed thin slices of cork under a self-designed microscope in 1665 and named the tiny honeycomb-like compartments 'cells'."
+      },
+      {
+        type: "text",
+        question: "Name the cell organelle known as the 'powerhouse of the cell' because it generates ATP.",
+        answer: "Mitochondria",
+        acceptedAnswers: ["Mitochondrion"],
+        placeholder: "Enter organelle name",
+        explanation: "Mitochondria release energy required for various chemical activities of life in the form of ATP (Adenosine Triphosphate)."
+      },
+      {
+        type: "number",
+        question: "How many haploid daughter cells are formed from a single diploid mother cell at the end of meiosis?",
+        answer: 4,
+        unit: "cells",
+        explanation: "Meiosis consists of two consecutive cell divisions that produce 4 haploid (n) daughter cells from one diploid (2n) mother cell."
+      },
+      {
+        type: "true_false",
+        question: "True or False: Plant cells generally have a rigid cellulose cell wall outside the plasma membrane, whereas animal cells do not.",
+        answer: true,
+        explanation: "True. Plant cells possess a non-living, rigid cell wall made chiefly of cellulose outside the plasma membrane; animal cells lack a cell wall."
+      },
+      {
+        type: "multi_select",
+        question: "Which of the following organelles contain their own DNA and ribosomes?",
+        options: [
+          "Mitochondria",
+          "Golgi apparatus",
+          "Plastids (Chloroplasts)",
+          "Lysosomes"
+        ],
+        answer: [0, 2],
+        explanation: "Both mitochondria and plastids (such as chloroplasts) are semi-autonomous organelles that possess their own circular DNA and ribosomes."
       }
     ],
 

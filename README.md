@@ -56,15 +56,48 @@ NCERTQuiz.registerChapter({
   subjectId: "science",
   chapter: "Ch 2: The Building Block of Life",
   questions: [
+    // 1. Multiple Choice (default when `type` is omitted)
     {
+      type: "mcq",
       question: "Which organelle is known as the powerhouse of the cell?",
       options: ["Ribosome", "Mitochondrion", "Golgi apparatus", "Lysosome"],
       answer: 1,
       explanation: "Mitochondria generate cellular energy in the form of ATP."
+    },
+    // 2. Number (supports decimals, fractions like 3/4, optional `unit` and `tolerance`)
+    {
+      type: "number",
+      question: "How many haploid daughter cells are formed at the end of meiosis?",
+      answer: 4,
+      unit: "cells",
+      explanation: "Meiosis produces 4 haploid (n) daughter cells from one diploid mother cell."
+    },
+    // 3. Name / Text string (`type: "text"` or `"string"` / `"name"`, case-insensitive by default)
+    {
+      type: "text",
+      question: "Name the scientist who coined the term 'cell' in 1665.",
+      answer: "Robert Hooke",
+      acceptedAnswers: ["Hooke"],
+      explanation: "Robert Hooke observed cork slices under his microscope in 1665."
+    },
+    // 4. True / False (`type: "true_false"` or `"boolean"`)
+    {
+      type: "true_false",
+      question: "Plant cells have a cellulose cell wall outside the plasma membrane.",
+      answer: true,
+      explanation: "Plant cells possess a rigid cell wall made chiefly of cellulose."
+    },
+    // 5. Multi-Select (`type: "multi_select"`, array of correct option indices)
+    {
+      type: "multi_select",
+      question: "Which organelles contain their own DNA and ribosomes?",
+      options: ["Mitochondria", "Golgi apparatus", "Plastids", "Lysosomes"],
+      answer: [0, 2],
+      explanation: "Both mitochondria and plastids contain their own DNA and ribosomes."
     }
   ],
   templates: [
-    // Optional dynamic question generator functions: (helpers) => ({ question, options, answer, explanation, figureSvg? })
+    // Optional dynamic question generator functions: (helpers) => ({ type?, question, options?, answer, explanation, figureSvg? })
   ]
 });
 ```

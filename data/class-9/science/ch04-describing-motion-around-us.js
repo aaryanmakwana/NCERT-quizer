@@ -503,6 +503,46 @@
         ],
         answer: 1,
         explanation: "The tip of a clock's seconds hand moves in a circle of fixed radius completing every revolution in 60 s at constant speed while continuously changing direction—classic uniform circular motion."
+      },
+      {
+        type: "number",
+        question: "A car accelerates uniformly from rest to a velocity of 20 m/s in 4 seconds. Calculate its acceleration.",
+        answer: 5,
+        unit: "m/s²",
+        explanation: "Using a = (v - u) / t = (20 - 0) / 4 = 5 m/s²."
+      },
+      {
+        type: "number",
+        question: "An athlete completes one full lap around a circular track of radius 7 m and returns to the starting point. What is the magnitude of the athlete's net displacement?",
+        answer: 0,
+        unit: "m",
+        explanation: "Because the athlete returns to the exact starting position, initial and final positions coincide, so the net displacement is 0 m."
+      },
+      {
+        type: "text",
+        question: "What is the SI unit name of velocity (written in words or symbol)?",
+        answer: "m/s",
+        acceptedAnswers: ["metre per second", "meter per second", "m s^-1", "ms^-1"],
+        placeholder: "e.g. m/s",
+        explanation: "Velocity is displacement per unit time, so its SI unit is metre per second (m/s)."
+      },
+      {
+        type: "true_false",
+        question: "True or False: In uniform circular motion, the speed of the object remains constant, but its velocity changes continuously.",
+        answer: true,
+        explanation: "True. Although the magnitude (speed) stays constant, the direction of motion changes at every point along the circular path, so velocity is continuously changing."
+      },
+      {
+        type: "multi_select",
+        question: "Select all quantities below that are vector quantities (having both magnitude and direction).",
+        options: [
+          "Displacement",
+          "Speed",
+          "Velocity",
+          "Acceleration"
+        ],
+        answer: [0, 2, 3],
+        explanation: "Displacement, velocity, and acceleration are vector quantities (direction matters), whereas speed is a scalar quantity."
       }
     ],
 
