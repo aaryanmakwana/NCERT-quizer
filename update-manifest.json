@@ -1,9 +1,9 @@
 {
   "applicationId": "com.ncertquiz.desktop",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "resourcesURL": "https://raw.githubusercontent.com/aaryanmakwana/NCERT-quizer/main/compiled%20app/mac/resources.neu",
   "data": {
-    "releaseNotes": "Initial NCERT Quiz desktop release.",
-    "downloadUrl": "https://github.com/aaryanmakwana/NCERT-quizer/releases/latest"
+    "releaseNotes": "NCERT Quiz v1.0.1 release",
+    "downloadUrl": "https://github.com/aaryanmakwana/NCERT-quizer/releases/tag/v1.0.1"
   }
 }

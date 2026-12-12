@@ -753,18 +753,18 @@
     const detected = detectClientOS();
     const osConfigs = {
       mac: {
-        href: "compiled%20app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg",
-        download: "NCERT-Quiz-1.0.0-mac-universal.dmg",
+        href: "compiled%20app/mac/NCERT-Quiz-1.0.1-mac-universal.dmg",
+        download: "NCERT-Quiz-1.0.1-mac-universal.dmg",
         label: "⬇ Download for macOS (.dmg)"
       },
       windows: {
-        href: "compiled%20app/windows/NCERT-Quiz-1.0.0-win-x64-Setup.exe",
-        download: "NCERT-Quiz-1.0.0-win-x64-Setup.exe",
+        href: "compiled%20app/windows/NCERT-Quiz-1.0.1-win-x64-Setup.exe",
+        download: "NCERT-Quiz-1.0.1-win-x64-Setup.exe",
         label: "⬇ Download for Windows (.exe)"
       },
       linux: {
-        href: "compiled%20app/linux/ncert-quiz_1.0.0_amd64.deb",
-        download: "ncert-quiz_1.0.0_amd64.deb",
+        href: "compiled%20app/linux/ncert-quiz_1.0.1_amd64.deb",
+        download: "ncert-quiz_1.0.1_amd64.deb",
         label: "⬇ Download for Linux (.deb)"
       }
     };

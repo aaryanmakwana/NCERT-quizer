@@ -34,9 +34,9 @@ Open `index.html` in your browser (or serve the folder with any static server / 
 
 ### 2. Install the Offline Desktop App
 Pre-built installers are available inside [`compiled app/`](./compiled%20app) (and directly from the Home-Product page):
-- **macOS (Apple Silicon & Intel Universal)**: `compiled app/mac/NCERT-Quiz-1.0.0-mac-universal.dmg` or `.pkg`
-- **Windows (x64)**: `compiled app/windows/NCERT-Quiz-1.0.0-win-x64-Setup.exe` (or portable `ncert-quiz-win_x64.exe`)
-- **Linux (x64 / ARM64)**: `compiled app/linux/ncert-quiz_1.0.0_amd64.deb` or `NCERT-Quiz-1.0.0-linux-installer.sh`
+- **macOS (Apple Silicon & Intel Universal)**: `compiled app/mac/NCERT-Quiz-1.0.1-mac-universal.dmg` or `.pkg`
+- **Windows (x64)**: `compiled app/windows/NCERT-Quiz-1.0.1-win-x64-Setup.exe` (or portable `ncert-quiz-win_x64.exe`)
+- **Linux (x64 / ARM64)**: `compiled app/linux/ncert-quiz_1.0.1_amd64.deb` or `NCERT-Quiz-1.0.1-linux-installer.sh`
 
 ### 3. Rebuild Desktop Bundles & Installers from Source
 ```bash
